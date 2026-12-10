@@ -116,6 +116,37 @@ def _numbers_missing(sentence: str, texts: List[str]) -> List[str]:
     return missing
 
 
+_POLARITY = [
+    (r"higher|greater|more|above|larger|increase[sd]?|increasing|rose|rise[sn]?|gain(?:ed|s)?|improve[sd]?|better|positive(?:ly)?",
+     r"lower|less|fewer|below|smaller|decrease[sd]?|decreasing|reduce[sd]?|reducing|fell|fall(?:en|s)?|lost|lose[s]?|worsen(?:ed|s)?|worse|negative(?:ly)?"),
+]
+_NEG = re.compile(r"\b(not|no|never|none|neither|nor|without|cannot|n't)\b", re.I)
+
+
+def polarity_conflict(sentence: str, passage: str) -> Optional[str]:
+    """Cheap deterministic check for claims that reuse a source's words but reverse its meaning."""
+    s, p = strip_citations(sentence).lower(), (passage or "").lower()
+    for a, b in _POLARITY:
+        sa, sb = set(re.findall(rf"\b({a})\b", s)), set(re.findall(rf"\b({b})\b", s))
+        pa, pb = set(re.findall(rf"\b({a})\b", p)), set(re.findall(rf"\b({b})\b", p))
+        if sa and not sb and pb and not pa:
+            return f"Says '{sorted(sa)[0]}' where the source says '{sorted(pb)[0]}'."
+        if sb and not sa and pa and not pb:
+            return f"Says '{sorted(sb)[0]}' where the source says '{sorted(pa)[0]}'."
+    if len(_NEG.findall(s)) > len(_NEG.findall(p)):
+        return "Adds a negation the source does not contain."
+    nums = [n.rstrip("%") for n in numbers_in(s) if not YEAR_RE.fullmatch(n.rstrip("%"))]
+    nums = list(dict.fromkeys(nums))
+    if len(nums) >= 2:
+        pos = []
+        for n in nums[:2]:
+            m = re.search(rf"(?<![\d.]){re.escape(n)}(?![\d])", p.replace(",", ""))
+            pos.append(m.start() if m else None)
+        if None not in pos and pos[0] > pos[1]:
+            return f"Numbers {nums[0]} and {nums[1]} appear in the opposite order in the source (values swapped?)."
+    return None
+
+
 def _grade(score: float) -> str:
     return "A" if score >= 90 else "B" if score >= 80 else "C" if score >= 65 else "D" if score >= 50 else "F"
 
@@ -220,6 +251,12 @@ def verify_essay(markdown: str, ledger: Ledger, judge: Optional[LLM], evidence_r
                 c.method = "lexical"
                 c.status = "supported" if c.lexical >= 0.6 else "partial" if c.lexical >= 0.35 else "unsupported"
                 c.rationale = f"Lexical overlap with best passage: {c.lexical:.0%}."
+            conflict = polarity_conflict(c.sentence, " ".join(
+                p.text for sid in c.cited for p in ledger.get(sid).passages) or c.evidence)
+            if conflict and c.status in ("supported", "partial"):
+                c.status = "contradicted" if c.method == "lexical" else "partial"
+                c.rationale = (c.rationale + " " + conflict).strip()
+                c.flags.append("polarity")
             if c.numbers_missing and c.status == "supported":
                 c.status = "partial"
                 c.rationale = (c.rationale + f" Number(s) {', '.join(c.numbers_missing)} not found in the cited source.").strip()

@@ -16,8 +16,22 @@ UA = "VerityStudio/1.0 (local research assistant; +https://github.com/brej-29/es
 TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 
 
+class _RetryClient(httpx.Client):
+    """httpx client that backs off on 429 / 5xx (scholarly APIs rate-limit bursts)."""
+
+    def get(self, url, **kw):  # type: ignore[override]
+        import time as _t
+        for attempt in range(4):
+            r = super().get(url, **kw)
+            if r.status_code not in (429, 500, 502, 503, 504) or attempt == 3:
+                return r
+            wait = float(r.headers.get("retry-after", 0) or 0) or (0.8 * (2 ** attempt))
+            _t.sleep(min(wait, 8))
+        return r
+
+
 def _client() -> httpx.Client:
-    return httpx.Client(headers={"User-Agent": UA}, timeout=TIMEOUT, follow_redirects=True)
+    return _RetryClient(headers={"User-Agent": UA}, timeout=TIMEOUT, follow_redirects=True)
 
 
 def _clean_doi(doi: Optional[str]) -> Optional[str]:
@@ -113,6 +127,9 @@ def crossref_item_to_source(it: Dict, query: str = "") -> Source:
         if "retract" in (u.get("type") or "").lower():
             retracted = True
     title = (it.get("title") or [""])[0]
+    sub = (it.get("subtitle") or [""])[0] if it.get("subtitle") else ""
+    if sub and sub.lower() not in title.lower():
+        title = f"{title}: {sub}"
     return Source(
         title=_strip_tags(title),
         url=it.get("URL"),
@@ -134,7 +151,7 @@ def search_crossref(query: str, limit: int = 6) -> List[Source]:
     with _client() as c:
         r = c.get("https://api.crossref.org/works", params={
             "query.bibliographic": query, "rows": limit,
-            "select": "DOI,title,author,issued,container-title,type,abstract,is-referenced-by-count,URL,update-to,updated-by,score"})
+            "select": "DOI,title,subtitle,author,issued,container-title,type,abstract,is-referenced-by-count,URL,update-to,updated-by,score"})
         r.raise_for_status()
         items = r.json().get("message", {}).get("items", [])
         return [crossref_item_to_source(it, query) for it in items]

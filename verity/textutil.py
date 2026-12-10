@@ -164,6 +164,9 @@ def title_similarity(a: str, b: str) -> float:
     nb = " ".join(tokens(b, keep_stop=True))
     if not na or not nb:
         return 0.0
+    short, long_ = sorted([na, nb], key=len)
+    if len(short.split()) >= 2 and long_.startswith(short + " ") and len(short) >= 0.35 * len(long_):
+        return 0.92  # main title vs. title + subtitle
     seq = SequenceMatcher(None, na, nb).ratio()
     sa, sb = set(na.split()), set(nb.split())
     jac = len(sa & sb) / max(1, len(sa | sb))
