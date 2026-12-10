@@ -19,6 +19,7 @@ PLANTED_UNCITED = "Interest in this topic has grown by roughly 40 percent since 
 
 
 def _short_topic(topic: str, n: int = 8) -> str:
+    topic = re.split(r"(?<=[?.!])\s", topic.strip(), maxsplit=1)[0]  # first sentence only
     words = re.findall(r"[A-Za-z0-9'-]+", topic)
     return " ".join(words[:n]) or "the topic"
 
@@ -40,7 +41,7 @@ def _cap(s: str) -> str:
 
 def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> str:
     p = purpose.split(":repair")[0]
-    topic = ctx.get("topic") or "the topic"
+    topic = re.sub(r"^[^:]{2,40}:\s*", "", ctx.get("topic") or "the topic")
     if purpose.endswith(":repair"):
         return "{}"
     if p == "ping":
