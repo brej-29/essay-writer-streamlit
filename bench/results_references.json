@@ -1,0 +1,480 @@
+{
+  "benchmark": "reference-existence",
+  "date": "2026-12-10 17:14",
+  "n": 38,
+  "seconds": 12.1,
+  "registry_errors": 0,
+  "confusion": {
+    "tp": 18,
+    "fp": 0,
+    "tn": 20,
+    "fn": 0
+  },
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "accuracy": 1.0,
+  "exact_status_accuracy": 1.0,
+  "by_category": {
+    "real": {
+      "n": 17,
+      "correct": 17,
+      "statuses": {
+        "verified": 17
+      }
+    },
+    "real-no-doi": {
+      "n": 3,
+      "correct": 3,
+      "statuses": {
+        "verified": 3
+      }
+    },
+    "retracted": {
+      "n": 1,
+      "correct": 1,
+      "statuses": {
+        "retracted": 1
+      }
+    },
+    "invented": {
+      "n": 6,
+      "correct": 6,
+      "statuses": {
+        "not_found": 5,
+        "mismatch": 1
+      }
+    },
+    "fake-doi": {
+      "n": 4,
+      "correct": 4,
+      "statuses": {
+        "not_found": 4
+      }
+    },
+    "real-doi-wrong-paper": {
+      "n": 4,
+      "correct": 4,
+      "statuses": {
+        "doi_mismatch": 4
+      }
+    },
+    "real-title-wrong-details": {
+      "n": 3,
+      "correct": 3,
+      "statuses": {
+        "mismatch": 3
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "r01",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Deep learning"
+    },
+    {
+      "id": "r02",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid"
+    },
+    {
+      "id": "r03",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Deep Residual Learning for Image Recognition"
+    },
+    {
+      "id": "r04",
+      "truth": "real",
+      "category": "real-no-doi",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Attention Is All You Need"
+    },
+    {
+      "id": "r05",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Prospect Theory: An Analysis of Decision under Risk"
+    },
+    {
+      "id": "r06",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Long Short-Term Memory"
+    },
+    {
+      "id": "r07",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "A Mathematical Theory of Communication"
+    },
+    {
+      "id": "r08",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Quantifying heterogeneity in a meta\u2010analysis"
+    },
+    {
+      "id": "r09",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews"
+    },
+    {
+      "id": "r10",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention"
+    },
+    {
+      "id": "r11",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "The association between adolescent well-being and digital technology use"
+    },
+    {
+      "id": "r12",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Self-efficacy: Toward a unifying theory of behavioral change."
+    },
+    {
+      "id": "r13",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Human-level control through deep reinforcement learning"
+    },
+    {
+      "id": "r14",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Mastering the game of Go with deep neural networks and tree search"
+    },
+    {
+      "id": "r15",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Highly accurate protein structure prediction with AlphaFold"
+    },
+    {
+      "id": "r16",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "A Coefficient of Agreement for Nominal Scales"
+    },
+    {
+      "id": "r17",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Why Most Published Research Findings Are False"
+    },
+    {
+      "id": "r18",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Estimating the reproducibility of psychological science"
+    },
+    {
+      "id": "r19",
+      "truth": "real",
+      "category": "real-no-doi",
+      "status": "verified",
+      "confidence": 0.868,
+      "correct": true,
+      "notes": [],
+      "match_title": "Conditional Generative Adversarial Nets"
+    },
+    {
+      "id": "r20",
+      "truth": "real",
+      "category": "real-no-doi",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "ImageNet classification with deep convolutional neural networks"
+    },
+    {
+      "id": "r21",
+      "truth": "retracted",
+      "category": "retracted",
+      "status": "retracted",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "RETRACTED: Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children"
+    },
+    {
+      "id": "f01",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Shared Leadership and Organizational Resilience: A Systematic Literature Review"
+    },
+    {
+      "id": "f02",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Ontology-based knowledge representation of urban heat island mitigation strategies"
+    },
+    {
+      "id": "f03",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Impact of a smartphone application on smoking cessation: a randomized controlled trial"
+    },
+    {
+      "id": "f04",
+      "truth": "fake",
+      "category": "invented",
+      "status": "mismatch",
+      "confidence": 0.51,
+      "correct": true,
+      "notes": [
+        "Authors differ from the closest record.",
+        "Title only partially matches the closest record."
+      ],
+      "match_title": "Perceptions of Support and Teacher Retention in Secondary Schools"
+    },
+    {
+      "id": "f05",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Review of: \"Cryptocurrency market risk analysis: evidence from FZL function\""
+    },
+    {
+      "id": "f06",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Reconceptualizing the Teaching of the Five-Paragraph Essay Through Concept-Based Language Instruction to English as a Second Language Writers"
+    },
+    {
+      "id": "f07",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1016/j.jadohealth.2019.01.044 does not resolve."
+      ],
+      "match_title": "Smartphone Use Intensity and Stress Impact on Adolescent Sleep Quality: A Correlation Study"
+    },
+    {
+      "id": "f08",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1016/j.compedu.2021.999217 does not resolve."
+      ],
+      "match_title": "WIP: Reflection and Elaboration Task as Spaced Retrieval Practice: Impact on Exam Performance in a Laser Technology Undergraduate Elective"
+    },
+    {
+      "id": "f09",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1126/science.zzz7712 does not resolve."
+      ],
+      "match_title": "Review for \"Beyond bleaching: Collapse of net coral reef carbonate budgets in the Eastern Tropical Pacific after the 4th global coral bleaching event\""
+    },
+    {
+      "id": "f10",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1287/orsc.2020.99901 does not resolve."
+      ],
+      "match_title": "13. The Strength of Weak Ties"
+    },
+    {
+      "id": "f11",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.9,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cDeep learning\u201d.",
+        "The cited work exists with DOI 10.1038/171737a0."
+      ],
+      "match_title": "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid"
+    },
+    {
+      "id": "f12",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.85,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cQuantifying heterogeneity in a meta\u2010analysis\u201d."
+      ],
+      "match_title": "Quantifying heterogeneity in a meta\u2010analysis"
+    },
+    {
+      "id": "f13",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.85,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cHuman-level control through deep reinforcement learning\u201d."
+      ],
+      "match_title": "Human-level control through deep reinforcement learning"
+    },
+    {
+      "id": "f14",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.85,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cThe PRISMA 2020 statement: an updated guideline for reporting systematic reviews\u201d."
+      ],
+      "match_title": "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews"
+    },
+    {
+      "id": "f15",
+      "truth": "fake",
+      "category": "real-title-wrong-details",
+      "status": "mismatch",
+      "confidence": 0.7,
+      "correct": true,
+      "notes": [
+        "Year differs: cited 2005, record 1997.",
+        "Authors differ from the closest record."
+      ],
+      "match_title": "Long Short-Term Memory"
+    },
+    {
+      "id": "f16",
+      "truth": "fake",
+      "category": "real-title-wrong-details",
+      "status": "mismatch",
+      "confidence": 0.79,
+      "correct": true,
+      "notes": [
+        "Authors differ from the closest record."
+      ],
+      "match_title": "Prospect Theory: An Analysis of Decision under Risk"
+    },
+    {
+      "id": "f17",
+      "truth": "fake",
+      "category": "real-title-wrong-details",
+      "status": "mismatch",
+      "confidence": 0.7,
+      "correct": true,
+      "notes": [
+        "Year differs: cited 2011, record 2005.",
+        "Authors differ from the closest record."
+      ],
+      "match_title": "Why Most Published Research Findings Are False"
+    }
+  ]
+}

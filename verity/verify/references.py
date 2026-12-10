@@ -97,7 +97,7 @@ def parse_reference(raw: str) -> ParsedRef:
     if q:
         ref.title = q.group(1).strip(" .,")
     else:
-        a = re.search(r"\(\d{4}[a-z]?\)\.?\s*(.+?)(?:\.\s+[A-Z(]|\?\s|$)", raw)
+        a = re.search(r"\(\d{4}[a-z]?\)\.?\s*(.+?)(?:\.\s+[A-Z(\d\"“]|\?\s|$)", raw)
         if a:
             ref.title = a.group(1).strip(" .")
         else:
@@ -124,7 +124,15 @@ def _match_score(ref: ParsedRef, src: Source) -> Dict[str, Any]:
         score -= 0.15
     if author_ok:
         score += 0.05
+    # "verified" needs positive corroboration and no contradiction
+    corroborated = (year_ok is not False and author_ok is not False and (year_ok or author_ok)) or \
+        (year_ok is None and author_ok is None and ts >= 0.97)
+    if not corroborated:
+        score = min(score, 0.79)
     return {"title_sim": round(ts, 3), "year_ok": year_ok, "author_ok": author_ok, "score": round(score, 3)}
+
+
+_PARATEXT = re.compile(r"^(figure|fig\.|table|supplementary|appendix|erratum|correction)\b", re.I)
 
 
 def _src_summary(s: Source) -> Dict[str, Any]:
@@ -164,6 +172,7 @@ def check_reference(ref: ParsedRef) -> RefCheck:
         if not cands and any(n.startswith("Lookup error") for n in notes):
             return RefCheck(ref, "error", 0.0, None, notes)
         best, best_ms = None, {"score": 0.0}
+        cands = [c for c in cands if not _PARATEXT.match(c.title or "") and c.kind != "component"]
         for s in cands:
             ms = _match_score(ref, s)
             if ms["score"] > best_ms["score"]:

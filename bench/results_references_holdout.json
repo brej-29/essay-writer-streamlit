@@ -1,0 +1,253 @@
+{
+  "benchmark": "reference-existence",
+  "dataset": "references_holdout",
+  "date": "2026-12-10 17:15",
+  "n": 17,
+  "seconds": 7.8,
+  "registry_errors": 0,
+  "confusion": {
+    "tp": 9,
+    "fp": 1,
+    "tn": 7,
+    "fn": 0
+  },
+  "precision": 0.9,
+  "recall": 1.0,
+  "f1": 0.947,
+  "accuracy": 0.941,
+  "exact_status_accuracy": 0.941,
+  "by_category": {
+    "real": {
+      "n": 7,
+      "correct": 7,
+      "statuses": {
+        "verified": 7
+      }
+    },
+    "real-no-doi": {
+      "n": 1,
+      "correct": 0,
+      "statuses": {
+        "not_found": 1
+      }
+    },
+    "retracted": {
+      "n": 1,
+      "correct": 1,
+      "statuses": {
+        "retracted": 1
+      }
+    },
+    "invented": {
+      "n": 3,
+      "correct": 3,
+      "statuses": {
+        "not_found": 3
+      }
+    },
+    "fake-doi": {
+      "n": 2,
+      "correct": 2,
+      "statuses": {
+        "not_found": 2
+      }
+    },
+    "real-doi-wrong-paper": {
+      "n": 2,
+      "correct": 2,
+      "statuses": {
+        "doi_mismatch": 2
+      }
+    },
+    "real-title-wrong-details": {
+      "n": 1,
+      "correct": 1,
+      "statuses": {
+        "mismatch": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "h01",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Learning representations by back-propagating errors"
+    },
+    {
+      "id": "h02",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Cognitive consequences of forced compliance."
+    },
+    {
+      "id": "h03",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Behavioral Study of obedience."
+    },
+    {
+      "id": "h04",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "The preregistration revolution"
+    },
+    {
+      "id": "h05",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "The Power of Feedback"
+    },
+    {
+      "id": "h06",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Improving Students\u2019 Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology"
+    },
+    {
+      "id": "h07",
+      "truth": "real",
+      "category": "real-no-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": false,
+      "notes": [],
+      "match_title": "Preprint repository arXiv achieves milestone million uploads"
+    },
+    {
+      "id": "h08",
+      "truth": "real",
+      "category": "real",
+      "status": "verified",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Reducing the Dimensionality of Data with Neural Networks"
+    },
+    {
+      "id": "h09",
+      "truth": "retracted",
+      "category": "retracted",
+      "status": "retracted",
+      "confidence": 1.0,
+      "correct": true,
+      "notes": [],
+      "match_title": "Coping with Chaos: How Disordered Contexts Promote Stereotyping and Discrimination"
+    },
+    {
+      "id": "h10",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Adaptive teaching interventions in collaborative problem-solving processes"
+    },
+    {
+      "id": "h11",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Review for \"Verbal Fluency Selectively Predicts Survival in Old and Very Old Age\""
+    },
+    {
+      "id": "h12",
+      "truth": "fake",
+      "category": "invented",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [],
+      "match_title": "Nutritional contribution of mid day meal in daily energy and protein intake of primary school children in Kanpur district"
+    },
+    {
+      "id": "h13",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1002/rrq.88821 does not resolve."
+      ],
+      "match_title": "The Podcast Project: Building Listening Skills and Vocabulary through Authentic Media"
+    },
+    {
+      "id": "h14",
+      "truth": "fake",
+      "category": "fake-doi",
+      "status": "not_found",
+      "confidence": 0.8,
+      "correct": true,
+      "notes": [
+        "DOI 10.1016/j.landurbplan.2018.77310 does not resolve."
+      ],
+      "match_title": "The Rainfall Interception Performance of Urban Tree Canopy in Beijing, China"
+    },
+    {
+      "id": "h15",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.85,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cBehavioral Study of obedience.\u201d."
+      ],
+      "match_title": "Behavioral Study of obedience."
+    },
+    {
+      "id": "h16",
+      "truth": "fake",
+      "category": "real-doi-wrong-paper",
+      "status": "doi_mismatch",
+      "confidence": 0.85,
+      "correct": true,
+      "notes": [
+        "DOI resolves to a different work: \u201cReducing the Dimensionality of Data with Neural Networks\u201d."
+      ],
+      "match_title": "Reducing the Dimensionality of Data with Neural Networks"
+    },
+    {
+      "id": "h17",
+      "truth": "fake",
+      "category": "real-title-wrong-details",
+      "status": "mismatch",
+      "confidence": 0.7,
+      "correct": true,
+      "notes": [
+        "Year differs: cited 2012, record 2007.",
+        "Authors differ from the closest record."
+      ],
+      "match_title": "The Power of Feedback"
+    }
+  ]
+}

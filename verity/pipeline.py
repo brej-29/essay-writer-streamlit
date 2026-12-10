@@ -86,6 +86,7 @@ class Pipeline:
         self._q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
         self.on_event = on_event
         self.result: Dict[str, Any] = {}
+        self.fixes: List[Dict[str, Any]] = []
 
     # ------------------------------------------------------------------ events
     def emit(self, type_: str, **data: Any) -> None:
@@ -321,7 +322,7 @@ class Pipeline:
             "title": title, "thesis": thesis, "brief": brief, "research": {k: v for k, v in research.items()},
             "sources": self.ledger.to_list(), "cited_order": order, "outline": outline, "drafts": drafts,
             "verification": report.to_dict(), "verification_history": history, "critique": critique,
-            "final_markdown": current, "rendered_markdown": rendered, "words": word_count(current),
+            "fixes": self.fixes, "warnings": [], "final_markdown": current, "rendered_markdown": rendered, "words": word_count(current),
             "provenance": self.prov.to_dict(), "timings": self.timings, "models": self.router.describe(),
             "calls": [asdict(c) for c in self.router.all_calls()],
         }
@@ -368,7 +369,9 @@ class Pipeline:
                 text = text.replace(c.sentence, new, 1)
                 for s in split_sentences(new):
                     changed.add(s)
-            self.emit("repair_fix", cid=c.cid, action=action, before=c.sentence, after=new)
+            fix = {"cid": c.cid, "status": c.status, "action": action, "before": c.sentence, "after": new, "why": c.rationale}
+            self.fixes.append(fix)
+            self.emit("repair_fix", **fix)
             changed.add(c.sentence)
         text = "\n".join(l.rstrip() for l in text.split("\n"))
         while "  " in text:

@@ -1,0 +1,475 @@
+{
+  "benchmark": "claim-verification (deterministic layers only, no LLM)",
+  "date": "2026-12-10 17:16",
+  "n": 48,
+  "seconds": 0.01,
+  "error_detection_rate": 0.975,
+  "false_alarm_rate": 0.0,
+  "by_kind": {
+    "supported": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "supported": 8
+      }
+    },
+    "number_tampered": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "partial": 8
+      }
+    },
+    "wrong_source": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "unsupported": 8
+      }
+    },
+    "fabricated_id": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "fabricated_citation": 8
+      }
+    },
+    "uncited_stat": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "needs_citation": 8
+      }
+    },
+    "direction_flip": {
+      "n": 8,
+      "correct": 7,
+      "statuses": {
+        "contradicted": 7,
+        "supported": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "kind": "supported",
+      "sentence": "Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S1].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.909,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Students who took practice tests recalled 74% of the material after one week, versus 40% for those who restudied [S1].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.818,
+      "numbers_missing": [
+        "74%"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S4].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "61%",
+        "40%"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Students who took practice tests recalled 40% of the material after one week, versus 61% for those who restudied [S1].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.909,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S2].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Neighbourhoods with over 9 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S2].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": [
+        "9"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S5].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.077,
+      "numbers_missing": [
+        "30",
+        "5"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius higher than treeless blocks [S2].",
+      "status": "supported",
+      "correct": false,
+      "lexical": 0.923,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes less per night than peers who did not [S3].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.923,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 52 minutes less per night than peers who did not [S3].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.846,
+      "numbers_missing": [
+        "52"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes less per night than peers who did not [S6].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "24"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes less per night than peers who did not [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes less per night than peers who did not.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes more per night than peers who did not [S3].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.917,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Microplastic particles were detected in 17 of 22 human blood samples analysed [S4].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Microplastic particles were detected in 21 of 22 human blood samples analysed [S4].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.889,
+      "numbers_missing": [
+        "21"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Microplastic particles were detected in 17 of 22 human blood samples analysed [S7].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "17",
+        "22"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Microplastic particles were detected in 17 of 22 human blood samples analysed [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Microplastic particles were detected in 17 of 22 human blood samples analysed.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Microplastic particles were not detected in 17 of 22 human blood samples analysed [S4].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial [S5].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Fully remote employees reported 35 percent higher productivity on call-handling tasks over a nine-month trial [S5].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.929,
+      "numbers_missing": [
+        "35"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial [S8].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.071,
+      "numbers_missing": [
+        "13"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Fully remote employees reported 13 percent lower productivity on call-handling tasks over a nine-month trial [S5].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.929,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Reefs exposed to marine heatwaves lost an estimated 50 percent of their hard coral cover between 2016 and 2017 [S6].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Reefs exposed to marine heatwaves lost an estimated 80 percent of their hard coral cover between 2016 and 2017 [S6].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.923,
+      "numbers_missing": [
+        "80"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Reefs exposed to marine heatwaves lost an estimated 50 percent of their hard coral cover between 2016 and 2017 [S1].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "50"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Reefs exposed to marine heatwaves lost an estimated 50 percent of their hard coral cover between 2016 and 2017 [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Reefs exposed to marine heatwaves lost an estimated 50 percent of their hard coral cover between 2016 and 2017.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Reefs exposed to marine heatwaves gained an estimated 50 percent of their hard coral cover between 2016 and 2017 [S6].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.923,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight [S7].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "Pupils in dual-language programmes scored 0.9 standard deviations higher in reading by grade eight [S7].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.917,
+      "numbers_missing": [
+        "0.9"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight [S2].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "0.3"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations lower in reading by grade eight [S7].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.917,
+      "numbers_missing": []
+    },
+    {
+      "kind": "supported",
+      "sentence": "A 12-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control [S8].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "number_tampered",
+      "sentence": "A 60-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control [S8].",
+      "status": "partial",
+      "correct": true,
+      "lexical": 0.933,
+      "numbers_missing": [
+        "60"
+      ]
+    },
+    {
+      "kind": "wrong_source",
+      "sentence": "A 12-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control [S3].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": [
+        "12",
+        "25"
+      ]
+    },
+    {
+      "kind": "fabricated_id",
+      "sentence": "A 12-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control [S99].",
+      "status": "fabricated_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "uncited_stat",
+      "sentence": "A 12-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control.",
+      "status": "needs_citation",
+      "correct": true,
+      "lexical": 0.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "direction_flip",
+      "sentence": "A 12-week aerobic exercise programme increased depressive symptom scores by 25 percent relative to a waiting-list control [S8].",
+      "status": "contradicted",
+      "correct": true,
+      "lexical": 0.933,
+      "numbers_missing": []
+    }
+  ]
+}

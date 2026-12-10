@@ -1,0 +1,25 @@
+"""Verity Studio — write with receipts.
+
+Run:  streamlit run app.py
+"""
+import streamlit as st
+
+from verity.ui.state import init_state
+from verity.ui.theme import inject_css
+
+st.set_page_config(page_title="Verity Studio", page_icon="🪶", layout="wide", initial_sidebar_state="collapsed")
+inject_css()
+init_state()
+
+pages = [
+    st.Page("views/home.py", title="Home", icon=":material/auto_awesome:", default=True),
+    st.Page("views/write.py", title="Write", icon=":material/edit_note:"),
+    st.Page("views/coach.py", title="Coach", icon=":material/school:"),
+    st.Page("views/verify.py", title="Check citations", icon=":material/fact_check:"),
+    st.Page("views/library.py", title="Library", icon=":material/library_books:"),
+    st.Page("views/models.py", title="Models", icon=":material/memory:"),
+    st.Page("views/proof.py", title="Why Verity", icon=":material/verified:"),
+]
+nav = st.navigation(pages, position="top")
+nav.run()
+st.html('<div class="v-foot">Verity Studio · runs on your machine · your drafts never leave it unless you choose a cloud model</div>')
