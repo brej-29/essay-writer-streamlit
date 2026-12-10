@@ -127,7 +127,7 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         for k, sid in enumerate(ids):
             s = lg.get(sid)
             raw = s.passages[0].text if s.passages else s.text
-            raw = re.sub(r"^\s*(abstract|background|introduction|objectives?|purpose|aims?|context|methods?)\s*[:.\-]\s*", "", raw, flags=re.I)
+            raw = re.sub(r"^\s*(abstract|background|introduction|objectives?|purpose|aims?|context|methods?)(\s*[:.\-]\s*|\s+(?=[A-Z]))", "", raw, flags=re.I)
             fact = " ".join(_first_sentence(raw).rstrip(". ").split()[:40])
             who = s.short_cite().split(",")[0]
             plural = "&" in who or "et al" in who

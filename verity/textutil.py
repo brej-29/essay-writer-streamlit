@@ -146,6 +146,7 @@ position take should whether toward towards actually really truly ordinary norma
 compared compare versus vs than more less worse whole overall better worth matter matters important real
 hurt hurts harm harms help helps improve improves affect affects increase increases reduce reduces boost boosts
 cause causes lead leads influence influences good bad
+say says said tell tells know known think thought literature effectiveness effective explain explainer get gets
 """))
 
 
