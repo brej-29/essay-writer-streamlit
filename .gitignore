@@ -5,7 +5,9 @@ __pycache__/
 
 # C extensions
 *.so
-.streamlit/
+.streamlit/secrets.toml
+.verity/
+keys.json
 # Distribution / packaging
 .Python
 build/

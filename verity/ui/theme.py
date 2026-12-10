@@ -116,6 +116,7 @@ h1,h2,h3{ letter-spacing:-.02em; }
   font-family: Inter, system-ui, sans-serif; font-size:.82rem; line-height:1.5; box-shadow:0 20px 50px rgba(0,0,0,.5);
   transition: opacity .18s ease, transform .18s ease; transform: translateY(6px); }
 .claim:hover .tip{ visibility:visible; opacity:1; transform:none; }
+.tip .q, .tip .src{ display:block; }
 .tip .st{ font-weight:800; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
 .tip .q{ margin-top:8px; padding:8px 10px; border-left:3px solid #8b5cf6; background:rgba(139,92,246,.1); border-radius:6px; color:#d4d6ea; font-style:italic; }
 .tip .src{ margin-top:6px; color:#9aa0bd; font-size:.75rem; }

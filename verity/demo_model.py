@@ -47,7 +47,7 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         return "ready"
 
     if p == "brief":
-        t = _short_topic(topic, 10)
+        t = _short_topic(re.sub(r"^[^:]{2,40}:\s*", "", topic), 10)
         return json.dumps({
             "title": _cap(t),
             "thesis": f"{_cap(t)} is best understood by weighing the strongest available evidence against its limits.",
@@ -203,7 +203,12 @@ def _demo_coach(ctx: Dict[str, Any]) -> Dict[str, Any]:
     fit = ctx.get("fit", {})
     m = get_mode(ctx.get("mode", "general"))
     sents = split_sentences(text)
-    good = [s for s in sents if 10 <= len(s.split()) <= 24][:3]
+    lint_spans = [(it["start"], it["end"]) for it in (ctx.get("lint") or [])]
+
+    def clean(sent: str) -> bool:
+        i = text.find(sent)
+        return i >= 0 and all(e <= i or st_ >= i + len(sent) for st_, e in lint_spans)
+    good = [s for s in sents if 10 <= len(s.split()) <= 24 and clean(s)][:3]
     strengths = [{"quote": s, "why": "Clear, well-proportioned sentence that carries one idea."} for s in good]
     issues = []
     for it in (ctx.get("lint") or [])[:6]:

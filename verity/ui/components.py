@@ -81,11 +81,11 @@ def _tip(c: Dict[str, Any], sources: Dict[str, Dict[str, Any]]) -> str:
             src_lines.append(f"[{sid}] {E(s.get('title', '')[:110])} ({s.get('year') or 'n.d.'})")
         else:
             src_lines.append(f"[{sid}] — not in source list")
-    q = f'<div class="q">“{E(c.get("evidence", "")[:420])}”</div>' if c.get("evidence") else ""
+    q = f'<span class="q">“{E(c.get("evidence", "")[:420])}”</span>' if c.get("evidence") else ""
     rat = E(c.get("rationale", ""))
     return (f'<span class="tip"><span class="st" style="color:{meta["color"]}">{meta["label"]}</span>'
             f'{" · " + E(c.get("method", "")) if c.get("method") else ""}<br>{rat}{q}'
-            f'<div class="src">{"<br>".join(src_lines)}</div></span>')
+            f'<span class="src">{"<br>".join(src_lines)}</span></span>')
 
 
 def annotated_essay(markdown: str, claims: List[Dict[str, Any]], sources: List[Dict[str, Any]],

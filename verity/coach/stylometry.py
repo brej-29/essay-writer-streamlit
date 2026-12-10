@@ -116,13 +116,16 @@ METRIC_INFO = {
 }
 
 
+HIGHER_IS_FINE = {"lexical_diversity", "sentence_len_sd"}
+
+
 def target_fit(m: Dict[str, Any], targets: Dict[str, Tuple[float, float]]) -> Dict[str, Dict[str, Any]]:
     out = {}
     for k, (lo, hi) in targets.items():
         v = m.get(k)
         if v is None:
             continue
-        if lo <= v <= hi:
+        if lo <= v <= hi or (k in HIGHER_IS_FINE and v > hi):
             status, dist = "on_target", 0.0
         else:
             dist = (lo - v) if v < lo else (v - hi)
