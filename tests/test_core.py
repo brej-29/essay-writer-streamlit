@@ -51,7 +51,7 @@ def test_extract_json_tolerant():
 # ----------------------------------------------------------------------------- verification
 @pytest.mark.parametrize("sentence,expected", [
     ("Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S1].", "supported"),
-    ("Students who took practice tests recalled 75% of the material after one week, versus 40% for those who restudied [S1].", "partial"),
+    ("Students who took practice tests recalled 75% of the material after one week, versus 40% for those who restudied [S1].", "unsupported"),
     ("Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S2].", "unsupported"),
     ("Students who took practice tests recalled 61% of the material after one week [S9].", "fabricated_citation"),
     ("A recent study found that 61% of students remember more after testing.", "needs_citation"),
@@ -65,7 +65,25 @@ def test_claim_statuses(ledger, sentence, expected):
 def test_opinion_not_penalised(ledger):
     rep = verify_essay("## T\n\nThis matters because it changes how we teach.", ledger, judge=None)
     assert rep.claims[0].status == "opinion"
-    assert rep.score == 100.0
+    assert rep.grade == "N/A"  # nothing verifiable: no free A grade
+
+
+def test_opinion_does_not_lower_score(ledger):
+    rep = verify_essay("## T\n\nThis matters because it changes how we teach. Practice testing improved recall [S1].", ledger, judge=None)
+    assert rep.grade != "N/A" and [c.status for c in rep.claims][0] == "opinion"
+
+
+def test_polarity_uses_best_aligned_sentence():
+    from verity.verify.claims import best_aligned_sentence
+    abstract = ("Home working led to a 13% performance increase. Attrition fell by 50%. "
+                "Performance was lower for some workers who chose to return to the office.")
+    best = best_aligned_sentence("Home working led to a 13% performance decrease", [abstract])
+    assert best.startswith("Home working led") and polarity_conflict("Home working led to a 13% performance decrease", best)
+
+
+def test_superlative_causal_claims_need_citation(ledger):
+    rep = verify_essay("## T\n\nMicroplastics are clearly the leading cause of cancer worldwide.", ledger, judge=None)
+    assert rep.claims[0].status == "needs_citation"
 
 
 def test_polarity_conflict():

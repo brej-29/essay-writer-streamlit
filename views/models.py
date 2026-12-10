@@ -61,8 +61,10 @@ for i, role in enumerate(ROLES):
         if p["needs_key"] or prov == "custom":
             env = p.get("key_env")
             has_env = bool(env and os.environ.get(env))
-            key = st.text_input(f"API key{' (or set ' + env + ')' if env else ''}", value=ss.api_keys.get(prov, ""), type="password",
-                                key=f"key_{role}_{prov}", placeholder="found in environment" if has_env else "")
+            # never echo a stored key back to the browser: show that one exists, accept a replacement
+            hint = "•••• key set for this session" if ss.api_keys.get(prov) else "•••• found in environment" if has_env else ""
+            key = st.text_input(f"API key{' (or set ' + env + ')' if env else ''}", type="password",
+                                key=f"key_{role}_{prov}", placeholder=hint)
             if key:
                 ss.api_keys[prov] = key
         ss.models[role] = {"provider": prov, "model": model, "base_url": base or None, "temperature": temp, "max_tokens": int(mtok)}
@@ -93,7 +95,7 @@ with tabs[len(ROLES)]:
         searx = st.text_input("SearXNG URL (self-hosted web search)", value=env.get("SEARXNG_URL", "http://localhost:8888"))
     with c2:
         for k in SECRET_ENV:
-            v = st.text_input(k, value=os.environ.get(k, ""), type="password", key=f"env_{k}")
+            v = st.text_input(k, type="password", key=f"env_{k}", placeholder="•••• set" if os.environ.get(k) else "not set")
             if v:
                 os.environ[k] = v
     if st.button("Save research settings", type="primary"):

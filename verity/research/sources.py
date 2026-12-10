@@ -5,6 +5,7 @@ import math
 import re
 from dataclasses import dataclass, field, asdict
 from datetime import date
+import html
 from typing import Any, Dict, List, Optional
 
 from verity.textutil import BM25, chunk_text, normalize, title_similarity
@@ -142,6 +143,10 @@ class Ledger:
 
     def add(self, src: Source) -> Source:
         src.authors = clean_authors(src.authors)
+        # registries return HTML entities ('Banking &amp; Management'); store plain text, escape only when rendering
+        src.title = html.unescape(src.title or "").strip()
+        src.venue = html.unescape(src.venue) if src.venue else src.venue
+        src.text = html.unescape(src.text or "")
         k = src.key()
         if k in self._keys:
             existing = self.sources[self._keys[k]]

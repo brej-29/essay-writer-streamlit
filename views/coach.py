@@ -73,7 +73,10 @@ if not res:
 
 fb = res["feedback"]
 mode = MODES[res["mode"]]
-st.html(f'<div style="margin-top:8px">{C.chips([("Human-authored text · coach never edits it", "green"), (f"sha256 {sha(ss.get("coach_text", ""))[:12]}…", "gray"), (f"{res["metrics"]["words"]} words", "gray")])}</div>')
+_digest = sha(ss.get("coach_text", ""))[:12]
+_chips = C.chips([("Human-authored text · coach never edits it", "green"), (f"sha256 {_digest}…", "gray"),
+                  (f"{res['metrics']['words']} words", "gray")])
+st.html(f'<div style="margin-top:8px">{_chips}</div>')
 tabs = st.tabs(["🧭 Overview", "🖍️ Annotated", "🧬 Style fingerprint", "🏋️ Practice", "💬 Ask your coach", "📈 Progress", "🗣️ Voice profile"])
 
 with tabs[0]:

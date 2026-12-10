@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 from verity.verify.references import check_references, parse_reference  # noqa: E402
 
 
-def main(dataset: str = "references") -> dict:
+def main(dataset: str = "references", out_dir: "Path | None" = None) -> dict:
     items = [json.loads(l) for l in (ROOT / "bench" / f"{dataset}.jsonl").read_text().splitlines() if l.strip()]
     t0 = time.time()
     checks = check_references([parse_reference(i["raw"]) for i in items], workers=3)
@@ -63,7 +63,9 @@ def main(dataset: str = "references") -> dict:
         "by_category": {k: {"n": v["n"], "correct": v["correct"], "statuses": dict(v["statuses"])} for k, v in by_cat.items()},
         "rows": rows,
     }
-    (ROOT / "bench" / f"results_{dataset}.json").write_text(json.dumps(out, indent=2))
+    d = out_dir or (ROOT / "bench")
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"results_{dataset}.json").write_text(json.dumps(out, indent=2))
     return out
 
 

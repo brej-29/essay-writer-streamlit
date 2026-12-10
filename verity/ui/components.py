@@ -221,8 +221,8 @@ def gauge(score: float, grade: str, title: str = "Trust score") -> Dict[str, Any
             "pointer": {"show": False}, "axisTick": {"show": False}, "splitLine": {"show": False}, "axisLabel": {"show": False},
             "anchor": {"show": False}, "title": {"show": True, "offsetCenter": [0, "36%"], "color": "#9aa0bd", "fontSize": 13},
             "detail": {"valueAnimation": True, "offsetCenter": [0, "-4%"], "fontSize": 46, "fontWeight": 800, "color": "#e6e8f2",
-                       "formatter": "{value}"},
-            "data": [{"value": round(score, 1), "name": f"{title} · grade {grade}"}],
+                       "formatter": "N/A" if grade == "N/A" else "{value}"},
+            "data": [{"value": round(score, 1), "name": "No verifiable claims" if grade == "N/A" else f"{title} · grade {grade}"}],
         }]}
 
 

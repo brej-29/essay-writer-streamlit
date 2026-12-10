@@ -24,7 +24,7 @@ def _short_topic(topic: str, n: int = 8) -> str:
     return " ".join(words[:n]) or "the topic"
 
 
-def _kw(topic: str, n: int = 5) -> str:
+def _kw(topic: str, n: int = 8) -> str:
     return " ".join(tokens(topic)[:n]) or topic[:40]
 
 
@@ -48,7 +48,7 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         return "ready"
 
     if p == "brief":
-        t = _short_topic(re.sub(r"^[^:]{2,40}:\s*", "", topic), 10)
+        t = _short_topic(re.sub(r"^[^:]{2,40}:\s*", "", topic), 16)
         return json.dumps({
             "title": _cap(t),
             "thesis": f"{_cap(t)} is best understood by weighing the strongest available evidence against its limits.",
@@ -104,7 +104,7 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         h = sec.get("heading", "Section")
         ids = [x for x in ctx.get("ids", []) if lg and lg.get(x)][:3]
         out = [f"## {h}", ""]
-        t = _short_topic(topic, 10)
+        t = _short_topic(topic, 16)
         is_q = bool(re.match(r"(?i)(should|do|does|did|is|are|can|could|will|would|how|why|what|when|which|who)\b", t))
         subject = f"the question \u201c{t}?\u201d" if is_q else t.lower()
         ref = "this question" if is_q else t.lower()

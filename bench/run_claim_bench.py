@@ -8,6 +8,9 @@ For 8 evidence passages we generate 5 kinds of sentence:
   uncited_stat     – the statistic with no citation at all                  → should be FLAGGED
   direction_flip   – same words and numbers, opposite meaning                → should be FLAGGED (hard for lexical)
 
+Each evidence passage is embedded in a multi-sentence abstract whose context sentences contain both polarity
+words, so checks must align the claim with the right sentence rather than the whole abstract.
+
     python -m bench.run_claim_bench
 """
 from __future__ import annotations
@@ -60,7 +63,12 @@ FLIPS = [
 def build() -> tuple:
     lg = Ledger()
     for title, passage, _, _ in FIXTURES:
-        lg.add(Source(title=title, text=passage, kind="journal-article", registry_verified=True))
+        # Realistic multi-sentence abstracts: the finding sits between context sentences that contain BOTH
+        # polarity words (higher/lower, increase/decrease, not), so a whole-abstract polarity check cannot pass by luck.
+        abstract = (f"Prior studies of {title.lower()} report mixed results, with some finding higher and others lower effects. "
+                    f"{passage} Effects were smaller among older participants, costs did not increase, "
+                    f"and dropout decreased slightly over the follow-up period.")
+        lg.add(Source(title=title, text=abstract, kind="journal-article", registry_verified=True))
     lg.build_passages()
     cases = []
     n = len(FIXTURES)
@@ -84,7 +92,7 @@ def build() -> tuple:
     return lg, cases
 
 
-def main() -> dict:
+def main(out_dir: "Path | None" = None) -> dict:
     lg, cases = build()
     t0 = time.time()
     results = []
@@ -108,7 +116,9 @@ def main() -> dict:
            "false_alarm_rate": round(sum(not r["correct"] for r in results if r["kind"] == "supported") / by["supported"]["n"], 3),
            "by_kind": {k: {"n": v["n"], "correct": v["correct"], "statuses": dict(v["statuses"])} for k, v in by.items()},
            "rows": results}
-    (ROOT / "bench" / "results_claims.json").write_text(json.dumps(out, indent=2))
+    d = out_dir or (ROOT / "bench")
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "results_claims.json").write_text(json.dumps(out, indent=2))
     return out
 
 

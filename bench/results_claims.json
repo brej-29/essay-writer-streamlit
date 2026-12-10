@@ -1,6 +1,6 @@
 {
   "benchmark": "claim-verification (deterministic layers only, no LLM)",
-  "date": "2026-12-10 17:16",
+  "date": "2026-12-10 18:15",
   "n": 48,
   "seconds": 0.01,
   "error_detection_rate": 0.975,
@@ -17,7 +17,7 @@
       "n": 8,
       "correct": 8,
       "statuses": {
-        "partial": 8
+        "unsupported": 8
       }
     },
     "wrong_source": {
@@ -62,7 +62,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Students who took practice tests recalled 74% of the material after one week, versus 40% for those who restudied [S1].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.818,
       "numbers_missing": [
@@ -115,7 +115,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Neighbourhoods with over 9 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S2].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 1.0,
       "numbers_missing": [
@@ -127,7 +127,7 @@
       "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S5].",
       "status": "unsupported",
       "correct": true,
-      "lexical": 0.077,
+      "lexical": 0.154,
       "numbers_missing": [
         "30",
         "5"
@@ -154,7 +154,7 @@
       "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius higher than treeless blocks [S2].",
       "status": "supported",
       "correct": false,
-      "lexical": 0.923,
+      "lexical": 1.0,
       "numbers_missing": []
     },
     {
@@ -168,7 +168,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Adolescents using screens in the hour before bed slept on average 52 minutes less per night than peers who did not [S3].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.846,
       "numbers_missing": [
@@ -220,7 +220,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Microplastic particles were detected in 21 of 22 human blood samples analysed [S4].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.889,
       "numbers_missing": [
@@ -273,7 +273,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Fully remote employees reported 35 percent higher productivity on call-handling tasks over a nine-month trial [S5].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.929,
       "numbers_missing": [
@@ -285,7 +285,7 @@
       "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial [S8].",
       "status": "unsupported",
       "correct": true,
-      "lexical": 0.071,
+      "lexical": 0.214,
       "numbers_missing": [
         "13"
       ]
@@ -311,7 +311,7 @@
       "sentence": "Fully remote employees reported 13 percent lower productivity on call-handling tasks over a nine-month trial [S5].",
       "status": "contradicted",
       "correct": true,
-      "lexical": 0.929,
+      "lexical": 1.0,
       "numbers_missing": []
     },
     {
@@ -325,7 +325,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Reefs exposed to marine heatwaves lost an estimated 80 percent of their hard coral cover between 2016 and 2017 [S6].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.923,
       "numbers_missing": [
@@ -377,7 +377,7 @@
     {
       "kind": "number_tampered",
       "sentence": "Pupils in dual-language programmes scored 0.9 standard deviations higher in reading by grade eight [S7].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.917,
       "numbers_missing": [
@@ -389,7 +389,7 @@
       "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight [S2].",
       "status": "unsupported",
       "correct": true,
-      "lexical": 0.0,
+      "lexical": 0.083,
       "numbers_missing": [
         "0.3"
       ]
@@ -415,7 +415,7 @@
       "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations lower in reading by grade eight [S7].",
       "status": "contradicted",
       "correct": true,
-      "lexical": 0.917,
+      "lexical": 1.0,
       "numbers_missing": []
     },
     {
@@ -429,7 +429,7 @@
     {
       "kind": "number_tampered",
       "sentence": "A 60-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to a waiting-list control [S8].",
-      "status": "partial",
+      "status": "unsupported",
       "correct": true,
       "lexical": 0.933,
       "numbers_missing": [

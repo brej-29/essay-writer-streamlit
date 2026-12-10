@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from verity.store import home
 from verity.ui import components as C
 from verity.verify.claims import STATUS_META, verify_essay
 
@@ -13,11 +14,19 @@ ROOT = Path(__file__).resolve().parent.parent
 BENCH = ROOT / "bench"
 
 
+LIVE = home() / "bench"  # in-app re-runs go here, never over the committed results
+
+
 def load(name: str):
-    try:
-        return json.loads((BENCH / name).read_text())
-    except Exception:
-        return None
+    """Prefer an in-app live re-run, else the committed result. Adds `_live` so the page can say which it is."""
+    for d, live in ((LIVE, True), (BENCH, False)):
+        try:
+            data = json.loads((d / name).read_text())
+            data["_live"] = live
+            return data
+        except Exception:
+            continue
+    return None
 
 
 st.html(C.hero("Why Verity", 'Don\'t trust us. <span class="v-grad">Check.</span>',
@@ -53,7 +62,8 @@ for col, res, name, note in ((cols[0], dev, "Development set", "used while build
             st.info(f"{name}: run `python -m bench.run_reference_bench`")
             continue
         cf = res["confusion"]
-        st.markdown(f"**{name}** · n={res['n']} · {note} · {res['date']}")
+        src = "live re-run on this machine" if res.get("_live") else "committed result"
+        st.markdown(f"**{name}** · n={res['n']} · {note} · {src} · {res['date']}")
         st.html(C.kpis([("Accuracy", f"{res['accuracy'] * 100:.0f}%", f"{cf['tp'] + cf['tn']}/{res['n']}"),
                         ("Fakes caught", f"{res['recall'] * 100:.0f}%", f"recall · {cf['fn']} missed"),
                         ("Precision", f"{res['precision'] * 100:.0f}%", f"{cf['fp']} real flagged")]))
@@ -66,7 +76,7 @@ for col, res, name, note in ((cols[0], dev, "Development set", "used while build
 if st.button("▶ Re-run the held-out reference benchmark live (~20s)"):
     from bench.run_reference_bench import main as ref_main
     with st.spinner("Querying Crossref + OpenAlex…"):
-        ref_main("references_holdout")
+        ref_main("references_holdout", out_dir=LIVE)
     st.rerun()
 
 st.html('<div class="v-section-title">Benchmark 2: does the verifier catch bad claims?</div>'
@@ -81,7 +91,7 @@ if cl:
                      height=60 + 34 * len(kinds))
 if st.button("▶ Re-run claim benchmark"):
     from bench.run_claim_bench import main as claim_main
-    claim_main()
+    claim_main(out_dir=LIVE)
     st.rerun()
 
 # ----------------------------------------------------------------------------- playground

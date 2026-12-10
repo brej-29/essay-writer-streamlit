@@ -33,7 +33,7 @@ st.html(C.kpis([
     ("Pieces written", f"{t['runs']}", "stored locally"),
     ("Avg trust score", f"{t['avg_trust']:.0f}" if t["avg_trust"] is not None else "—", "verified accuracy /100"),
     ("Claims checked", f"{t['claims_checked']:,}", "sentence-level"),
-    ("Problems caught", f"{t['issues_caught']:,}", "before you saw them"),
+    ("Problems caught", f"{t['issues_caught']:,}", "in first drafts (demo runs plant 2 each)"),
     ("References audited", f"{t['refs_checked']:,}", f"{t['refs_flagged']:,} flagged"),
     ("Coaching sessions", f"{t['coach']}", "your progress, tracked"),
 ]))

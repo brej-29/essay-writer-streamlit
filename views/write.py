@@ -63,9 +63,12 @@ def compose() -> None:
 
     c1, c2, c3 = st.columns([1.3, 1.2, 1])
     with c1:
-        st.text_input("Audience", key="audience", value=ss.get("audience", "") or
-                      {"student": "Teacher / examiner", "academic": "Researchers in the field", "blog": "Curious general readers",
-                       "general": "Intelligent general readers"}[mode or "general"])
+        defaults = {"student": "Teacher / examiner", "academic": "Researchers in the field", "blog": "Curious general readers",
+                    "general": "Intelligent general readers"}
+        # follow the mode unless the user typed their own audience
+        if not ss.get("audience") or ss.get("audience") in defaults.values():
+            ss.audience = defaults[mode or "general"]
+        st.text_input("Audience", key="audience")
     with c2:
         st.select_slider("Length", options=list(LENGTHS), value="Standard (~1000 words)", key="length")
     with c3:
@@ -290,6 +293,11 @@ def render_result(r: dict) -> None:
             ss.pop("write_result", None)
             st.rerun()
 
+    if str(r.get("models", {}).get("writer", "")).startswith("Demo"):
+        st.info("**Demo model.** This draft was written by Verity's offline stand-in, not a real LLM. It quotes sources "
+                "extractively and **deliberately plants two errors** (an uncited statistic and an unsupported figure) so you "
+                "can watch the verifier catch and repair them. Connect a real model in **Models** to judge actual writing quality.",
+                icon="🧪")
     g, k = st.columns([1, 2.2], gap="large")
     with g:
         st.echarts_chart(C.gauge(v["score"], v["grade"]), height=250)
