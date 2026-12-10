@@ -7,6 +7,8 @@ For 8 evidence passages we generate 5 kinds of sentence:
   fabricated_id    – cites [S99], which is not in the ledger                 → should be FLAGGED
   uncited_stat     – the statistic with no citation at all                  → should be FLAGGED
   direction_flip   – same words and numbers, opposite meaning                → should be FLAGGED (hard for lexical)
+  verbatim_quote   – a word-for-word quotation of the source                → should PASS
+  misquote         – the same quotation with one content word changed       → should be FLAGGED
 
 Each evidence passage is embedded in a multi-sentence abstract whose context sentences contain both polarity
 words, so checks must align the claim with the right sentence rather than the whole abstract.
@@ -60,6 +62,10 @@ FLIPS = [
 ]
 
 
+MISQUOTE_WORD = "rarely"
+CORRECT_KINDS = {"supported", "verbatim_quote"}  # should pass; every other kind is a planted error
+
+
 def build() -> tuple:
     lg = Ledger()
     for title, passage, _, _ in FIXTURES:
@@ -88,6 +94,13 @@ def build() -> tuple:
         cases.append(("fabricated_id", f"{para} [S99]."))
         cases.append(("uncited_stat", f"{para}."))
         cases.append(("direction_flip", f"{FLIPS[i]} [{sid}]."))
+        # quotations: a verbatim quote should pass; the same quote with one content word changed should be caught
+        words = passage.rstrip(".").split()
+        quote = " ".join(words[:14])
+        cases.append(("verbatim_quote", f"As the authors put it, \u201c{quote}\u201d [{sid}]."))
+        swap_at = next(k for k in range(3, len(words[:14])) if words[k].isalpha() and len(words[k]) > 4)
+        misq = " ".join(words[:swap_at] + [MISQUOTE_WORD] + words[swap_at + 1:14])
+        cases.append(("misquote", f"As the authors put it, \u201c{misq}\u201d [{sid}]."))
         del orig_num_phrase
     return lg, cases
 
@@ -100,7 +113,7 @@ def main(out_dir: "Path | None" = None) -> dict:
         rep = verify_essay(f"## Test\n\n{sent}", lg, judge=None, evidence_rule="standard")
         c = rep.claims[0]
         flagged = c.status not in ("supported", "opinion")
-        expected_flag = kind != "supported"
+        expected_flag = kind not in CORRECT_KINDS
         results.append({"kind": kind, "sentence": sent, "status": c.status, "correct": flagged == expected_flag,
                         "lexical": c.lexical, "numbers_missing": c.numbers_missing})
     by = {}
@@ -109,11 +122,12 @@ def main(out_dir: "Path | None" = None) -> dict:
         b["n"] += 1
         b["correct"] += int(r["correct"])
         b["statuses"][r["status"]] += 1
-    errs = [r for r in results if r["kind"] != "supported"]
+    errs = [r for r in results if r["kind"] not in CORRECT_KINDS]
+    goods = [r for r in results if r["kind"] in CORRECT_KINDS]
     out = {"benchmark": "claim-verification (deterministic layers only, no LLM)", "date": time.strftime("%Y-%m-%d %H:%M"),
            "n": len(results), "seconds": round(time.time() - t0, 2),
            "error_detection_rate": round(sum(r["correct"] for r in errs) / len(errs), 3),
-           "false_alarm_rate": round(sum(not r["correct"] for r in results if r["kind"] == "supported") / by["supported"]["n"], 3),
+           "false_alarm_rate": round(sum(not r["correct"] for r in goods) / len(goods), 3),
            "by_kind": {k: {"n": v["n"], "correct": v["correct"], "statuses": dict(v["statuses"])} for k, v in by.items()},
            "rows": results}
     d = out_dir or (ROOT / "bench")

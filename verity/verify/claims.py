@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, asdict
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from verity import prompts
 from verity.llm import LLM
 from verity.research.sources import Ledger
-from verity.textutil import cited_ids, numbers_in, overlap_score, split_sentences, strip_citations
+from verity.textutil import cited_ids, fuzzy_find, numbers_in, overlap_score, split_sentences, strip_citations, tokens
 
 FACT_CUES = re.compile(
     r"\b(studies|research|researchers|surveys?|data|evidence|reports?|experiments?|trials?|scientists|experts)\s+"
@@ -151,6 +151,39 @@ def polarity_conflict(sentence: str, passage: str) -> Optional[str]:
     return None
 
 
+QUOTE_RE = re.compile(r"[\u201c\"]([^\u201d\"]{12,800})[\u201d\"]")
+
+
+def _norm_q(x: str) -> str:
+    x = x.replace("\u2019", "'").replace("\u2018", "'").replace("\u2013", "-").replace("\u2014", "-")
+    return re.sub(r"\s+", " ", x).strip(" .,;:")
+
+
+def quote_check(sentence: str, texts: List[str]) -> Optional[Tuple[bool, str]]:
+    """Check every quotation (4+ words) in the sentence against the cited source text.
+    Returns None if there is no quotation, (True, '') if all are found, (False, quote) for the first misquote.
+    Ellipses split a quotation into parts that must each be found."""
+    quotes = [q for q in QUOTE_RE.findall(strip_citations(sentence)) if len(q.split()) >= 4]
+    if not quotes:
+        return None
+    hay = _norm_q(" ".join(t for t in texts if t))
+    for q in quotes:
+        for part in re.split(r"\.\.\.|\u2026|\[\.\.\.\]", q):
+            part = _norm_q(part)
+            if len(part.split()) < 3:
+                continue
+            _, _, ratio = fuzzy_find(part, hay)
+            if ratio < 0.9:
+                return False, q
+    return True, ""
+
+
+def _remainder_words(sentence: str) -> int:
+    """Content words outside quotations (attribution such as 'As Smith et al. note,' is short)."""
+    rest = QUOTE_RE.sub(" ", strip_citations(sentence))
+    return len(tokens(rest))
+
+
 def best_aligned_sentence(sentence: str, passages: List[str]) -> str:
     """The single source sentence that best matches the claim. Polarity is compared against this, not against
     whole abstracts, which nearly always contain both 'increase' and 'decrease' somewhere."""
@@ -274,6 +307,17 @@ def verify_essay(markdown: str, ledger: Ledger, judge: Optional[LLM], evidence_r
                 c.rationale = (c.rationale + f" Number(s) {', '.join(c.numbers_missing)} not found in the cited source.").strip()
             if c.flags and c.status == "supported":
                 c.status = "partial"
+            qc = quote_check(c.sentence, [p.text for sid in c.cited for p in ledger.get(sid).passages] +
+                             [ledger.get(sid).text for sid in c.cited])
+            if qc is not None and not qc[0]:
+                c.status = "unsupported"
+                c.flags.append("misquote")
+                c.rationale = (c.rationale + f" Quoted words not found in the cited source: \u201c{qc[1][:90]}\u201d.").strip()
+            elif qc is not None and c.method == "lexical" and c.status == "partial" and not c.flags \
+                    and not c.numbers_missing and _remainder_words(c.sentence) <= 8:
+                c.status = "supported"
+                c.rationale = "Quotation found verbatim in the cited source."
+                c.method = "quote"
         emit("verify_progress", done=min(b + batch_size, len(to_judge)), total=len(to_judge))
 
     used = {sid for c in claims for sid in c.cited if ledger.get(sid)}

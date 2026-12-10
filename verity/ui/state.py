@@ -45,12 +45,13 @@ def init_state() -> None:
     ss.boot = True
     store = get_store()
     ss.api_keys = {}
+    ss.research_keys = {}  # per-session: never written to os.environ, so sessions don't share keys
     saved = _load_keys_file()
     for k, v in saved.items():
         if k.startswith("provider:"):
             ss.api_keys[k.split(":", 1)[1]] = v
         elif k in SECRET_ENV and v:
-            os.environ[k] = v
+            ss.research_keys[k] = v
     # Streamlit secrets also work
     try:
         for k, v in st.secrets.items():
@@ -58,10 +59,6 @@ def init_state() -> None:
                 os.environ.setdefault(k, v)
     except Exception:
         pass
-    env = store.get_setting("research_env", {}) or {}
-    for k in PLAIN_ENV:
-        if env.get(k):
-            os.environ[k] = env[k]
     ss.models = store.get_setting("models", None) or {
         "writer": {"provider": "demo", "model": "verity-demo", "base_url": None, "temperature": 0.5, "max_tokens": 4096},
         "verifier": {"same_as_writer": True}, "research": {"same_as_writer": True}, "coach": {"same_as_writer": True}}
@@ -94,3 +91,11 @@ def model_chip_html() -> str:
     if (ver.provider, ver.model) != (cfg.provider, cfg.model):
         extra = f'<span class="v-chip pink">⚖️ judge: {ver.model}</span>'
     return (f'<div class="v-chips" style="justify-content:flex-end"><span class="v-chip {cls}">● {cfg.label()} · {where}</span>{extra}</div>')
+
+
+def research_env() -> Dict[str, str]:
+    """Settings for research backends in this session: saved non-secret settings plus this session's keys.
+    The process environment (operator defaults) is consulted by the backends as a fallback."""
+    env = {k: v for k, v in (get_store().get_setting("research_env", {}) or {}).items() if k in PLAIN_ENV and v}
+    env.update({k: v for k, v in (st.session_state.get("research_keys") or {}).items() if v})
+    return env

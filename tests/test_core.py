@@ -194,3 +194,41 @@ def test_pipeline_cancel_stops_run():
         if ev["type"] == "token":
             p.cancel()
     assert types[-1] == "cancelled" and "done" not in types and not p.result
+
+
+def test_research_env_is_per_context_and_reaches_threads():
+    from concurrent.futures import ThreadPoolExecutor
+    from verity.research import backends as B
+    with B.using_env({"TAVILY_API_KEY": "session-a"}):
+        with ThreadPoolExecutor(1) as ex:
+            assert B.submit_ctx(ex, B.env, "TAVILY_API_KEY").result() == "session-a"
+    assert B.env("TAVILY_API_KEY") in (None, __import__("os").environ.get("TAVILY_API_KEY"))
+
+
+def test_relevance_screen_uses_model_and_guards_against_rejecting_all():
+    from verity.research.engine import ResearchEngine
+    from verity.research.sources import Source
+
+    class FakeLLM:
+        def __init__(self, keep):
+            self.keep = keep
+
+        def complete_json(self, *a, **k):
+            return {"keep": self.keep}
+
+    cands = [Source(title=f"Paper {i}", text="x " * 50) for i in range(4)]
+    eng = ResearchEngine(llm=FakeLLM([0, 2, 3]), backends=[], depth="quick", emit=lambda *a, **k: None)
+    assert [c.title for c in eng._screen(cands, "t", [], 10)] == ["Paper 0", "Paper 2", "Paper 3"]
+    eng.llm = FakeLLM([])  # rejecting everything is ignored
+    assert len(eng._screen(cands, "t", [], 10)) == 4
+    eng.llm = FakeLLM("nonsense")
+    assert len(eng._screen(cands, "t", [], 10)) == 4
+
+
+def test_quote_check_verbatim_and_misquote():
+    from verity.verify.claims import quote_check
+    src = ["Retrieval practice, or the active recall of information from memory, is a highly effective learning strategy."]
+    assert quote_check("As Serra notes, “the active recall of information from memory, is a highly effective” [S1].", src) == (True, "")
+    ok, q = quote_check("As Serra notes, “the active recall of information from memory is a rarely effective strategy” [S1].", src)
+    assert ok is False and "rarely" in q
+    assert quote_check("No quotation here [S1].", src) is None

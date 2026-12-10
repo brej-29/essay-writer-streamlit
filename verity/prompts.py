@@ -35,6 +35,17 @@ Evidence notes so far:
 Identify which questions are weakly supported and propose up to {n_queries} new keyword search queries to fill gaps.
 Return JSON: {{"covered": [str], "gaps": [str], "queries": [str]}}"""
 
+RELEVANCE_SCREEN = """You are screening search results for a piece of writing.
+Topic: {topic}
+Key questions: {questions}
+
+Candidates (id: title — abstract excerpt):
+{candidates}
+
+Keep a candidate only if it is directly about the topic or clearly answers one of the key questions. Drop papers that
+merely share words with the topic (e.g. a 'day school' paper for a question about phones during the school day).
+Return JSON: {{"keep": [ids], "drop": [{{"id": id, "reason": str}}]}}"""
+
 OUTLINE = """You are planning a {mode_label} piece. Voice: {voice}
 Structure convention: {structure}
 Brief: {brief}
