@@ -1,245 +1,183 @@
-<div align="center">
-  <h1>📝 Essay Writer App</h1>
-  <p><i>Research-assisted, multi-draft essay generator with live streaming, exports (MD/TXT/DOCX/PDF), ZIP bundles, and LangSmith feedback — built with Streamlit + LangGraph + LangChain</i></p>
-</div>
+# Verity Studio — *write with receipts*
 
-<br>
+A local, model-agnostic writing studio that **researches, writes and then proves its work**. Every factual sentence is checked against
+the sources it cites. Every reference is checked against scholarly registries. Every run keeps a tamper-evident provenance log.
+A separate **Writing Coach** helps people improve their own writing instead of writing it for them.
 
-<div align="center">
-  <a href="https://essay-writer-app.streamlit.app/">
-    <img alt="Live App" src="https://img.shields.io/badge/Live%20App-Streamlit-FF4B4B?logo=streamlit&logoColor=white">
-  </a>
-  <img alt="Language" src="https://img.shields.io/badge/Language-Python-blue">
-  <img alt="Framework" src="https://img.shields.io/badge/Framework-Streamlit-ff4b4b">
-  <img alt="AI Stack" src="https://img.shields.io/badge/AI%20Stack-LangChain%20%7C%20LangGraph-orange">
-  <img alt="Observability" src="https://img.shields.io/badge/Observability-LangSmith-purple">
-  <img alt="Research" src="https://img.shields.io/badge/Web%20Research-Tavily-brightgreen">
-  <img alt="License" src="https://img.shields.io/badge/License-Check%20Repo-black">
-</div>
+Built with Streamlit. Works with any model: OpenAI, Anthropic, Gemini, OpenRouter, Groq, Mistral, DeepSeek, Together, xAI,
+**Ollama, LM Studio, llama.cpp / vLLM**, or any OpenAI-compatible URL. It also runs fully offline in a built-in demo mode.
 
-<div align="center">
-  <br>
-  <b>Built with the tools and technologies:</b>
-  <br><br>
-  <code>Python</code> | <code>Streamlit</code> | <code>LangChain</code> | <code>LangGraph</code> | <code>OpenAI</code> | <code>Tavily</code> | <code>LangSmith</code> | <code>python-docx</code> | <code>ReportLab</code>
-</div>
+![Essay with live verification highlights](docs/screenshots/essay_hover.jpg)
 
 ---
 
-## **Live App**
-https://essay-writer-app.streamlit.app/
+## Why this exists
 
----
+General AI chat apps write fluent essays and invent their evidence. The numbers are well documented:
 
-## **Screenshot**
+| Problem | Evidence |
+|---|---|
+| Fabricated references are leaking into published research | ~146,932 hallucinated citations estimated in 2025 scholarly papers, from an audit of 111M references (arXiv:2605.07723) |
+| Even strong models cite badly | No model tested beat a 47.5% citation-existence rate across four models and five prompting regimes (arXiv:2603.07287) |
+| Students use AI anyway, and detectors punish the wrong people | 94% of UK undergraduates use generative AI for assessed work; 61% of non-native speakers' human-written essays were wrongly flagged as AI (HEPI, 2026) |
 
-<img width="1778" height="982" alt="image" src="https://github.com/user-attachments/assets/a2aaca8b-0bb0-4f7a-a9ce-6b2ca98b989c" />
+Verity's position: **don't hide the AI, and show the receipts.** See [`docs/RESEARCH.md`](docs/RESEARCH.md) for the market and problem research behind this rebuild.
 
-<img width="1918" height="923" alt="image" src="https://github.com/user-attachments/assets/7d509745-fdd6-4648-83ba-e8673672e614" />
+## What makes it different
 
+| | General AI chat | Grammarly (+ Authorship) | GPT Researcher / STORM | **Verity** |
+|---|---|---|---|---|
+| Sentence-level claim ↔ source verification | ✗ | ✗ | partial | **✓ 7 layers, visible per sentence** |
+| Catches fabricated / mismatched references | ✗ | ✗ | ✗ | **✓ Crossref + OpenAlex + arXiv** |
+| Repairs only the flagged sentences, and refuses repairs that add fake citations | ✗ | ✗ | ✗ | **✓** |
+| Styles for student / academic / blog / general writing | prompt only | tone only | ✗ | **✓ rubric, evidence rule and citation style per mode** |
+| Tamper-evident provenance + human-vs-AI authorship share | ✗ | ✓ (cloud) | ✗ | **✓ local, SHA-256 hash chain** |
+| Coaching that never rewrites your text | ✗ | rewrites | ✗ | **✓ quote-anchored feedback** |
+| Any model, including local | vendor-locked | vendor-locked | ✓ | **✓** |
+| Runs locally, data stays on your machine | ✗ | ✗ | ✓ | **✓** |
 
----
+The in-app **Why Verity** page has the full comparison, the caveats, and a "try to fool it" playground.
 
-## **Table of Contents**
-* [Overview](#overview)
-* [Features](#features)
-* [Getting Started](#getting-started)
-    * [Project Structure](#project-structure)
-    * [Prerequisites](#prerequisites)
-    * [Installation](#installation)
-    * [Configuration](#configuration)
-    * [Usage](#usage)
-* [How It Works](#how-it-works)
-* [Deployment](#deployment)
-* [Troubleshooting](#troubleshooting)
-* [License](#license)
-* [Contact](#contact)
+## Features
 
----
+**✍️ Write** (verified essay writer)
+- Four modes (Student, Academic, Blog, General). Each sets voice, structure, evidence rule, default citation style, preferred research sources and a rubric.
+- Research depth: *off*, *quick* (one round) or *deep* (three rounds with gap analysis). Free sources: OpenAlex, Crossref, arXiv, Semantic Scholar and Wikipedia. Optional: SearXNG, Tavily, Brave. You can add your own PDFs, DOCX or TXT files and DOIs.
+- Evidence ledger: sources are numbered `[S#]` and deduplicated, passages are ranked with BM25, and evidence notes are kept only if the quote is found verbatim in the source.
+- Pipeline: brief → research → outline → streamed drafting → **verify** → **targeted repair** → critique → polish. If polishing would lower verified accuracy, the polish is reverted.
+- Seven verification layers:
+  1. Ledger check (a citation that isn't in the ledger is flagged as fabricated)
+  2. Numbers check
+  3. Polarity and negation check
+  4. Lexical support
+  5. LLM judge
+  6. Uncited-fact detector
+  7. Retraction and year checks
+- Output: a trust score (0–100, grade A–F), colour-coded sentences with hover evidence, a version history with diffs, human edits that are re-verified, an authorship meter, and APA, MLA, Chicago, Harvard, IEEE or inline-link citations.
+- Export to Markdown, DOCX, PDF and HTML (with trust badge), plus a trust report and a full evidence bundle (zip).
 
-## **Overview**
+**🎓 Coach** (writing tutor)
+- Deterministic stylometry: readability, grade level, MTLD lexical diversity, passive voice, hedges, fillers, clichés, nominalisations and more.
+- A linter with exact text spans, plus LLM feedback that must quote your text. Feedback whose quote isn't found in the text is dropped.
+- Style-fingerprint radar against targets for your writing mode, or against a sample of the writing you want to sound like.
+- Practice drills, a chat coach, progress tracking per writer profile, and reusable **voice profiles** that the Write tab can use.
 
-Essay Writer App is an interactive Streamlit application that generates high-quality essays using a structured, multi-step agent workflow:
+**🔎 Check citations**: paste any bibliography (yours, a classmate's, or one an AI produced) and each reference is checked against the registries:
+- verified
+- DOI points to a different paper
+- details mismatch
+- not found
+- retracted
 
-- Plan an outline
-- (Optional) Research the topic using web search
-- Draft an essay
-- Critique the draft
-- (Optional) Research to address critique
-- Revise in a loop until `max_revisions` is reached
+**📚 Library**, **⚙️ Models** (per-role model routing: writer, verifier, research and coach can be different models), **🧪 Why Verity** (live benchmarks and evidence).
 
-The UI provides live streaming updates, version history (drafts + critiques), multi-format exports, and a one-click ZIP bundle containing the complete run. Each run is traceable in LangSmith, and users can submit 👍/👎 feedback directly into LangSmith for continuous improvement.
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Live run](docs/screenshots/write_running.jpg) |
+| ![Trust report](docs/screenshots/trust_report.jpg) | ![Versions and repairs](docs/screenshots/versions.jpg) |
+| ![Coach](docs/screenshots/coach.jpg) | ![Why Verity](docs/screenshots/proof.jpg) |
 
----
+## Quick start
 
-## **Features**
+```bash
+git clone https://github.com/brej-29/essay-writer-streamlit.git
+```
 
-- **Modern Streamlit UI**
-  - Sidebar controls for model, temperature, tone, audience, length, paragraphs
-  - Toggle for web research (Tavily)
-  - Max revisions for iterative refinement
-  - Live progress indicators and collapsible live panels
+```bash
+cd essay-writer-streamlit
+```
 
-- **Agentic Essay Workflow (LangGraph)**
-  - Planner → research → writer → critique → research-for-critique → revision loop
+```bash
+pip install -r requirements.txt
+```
 
-- **Web Research (Optional)**
-  - Uses Tavily search to gather concise notes to improve factual grounding
+```bash
+streamlit run app.py
+```
 
-- **Live Streaming UX**
-  - Per-node collapsibles (Plan / Research / Draft / Critique)
-  - Research notes show ONLY new additions (no re-printing duplicates)
-  - Caps displayed notes/versions to prevent UI flooding
+It opens in **demo mode**, a deterministic offline stand-in model, so you can try every screen without a key. Demo mode is not a real LLM: its prose is extractive and deliberately plants two errors so you can watch the verifier catch and repair them.
 
-- **Run History (In-Session)**
-  - Stores multiple runs per session
-  - Load/compare older runs from the sidebar
+### Connect a real model
 
-- **Exports**
-  - Download final as **Markdown**, **TXT**, **DOCX**, **PDF**
-  - Download a **ZIP bundle** containing plan + notes + drafts + critiques + final + metadata + exports
+Open **⚙️ Models**, pick a preset, choose a model, press **Test connection**, then **Save**. Or use environment variables or `.streamlit/secrets.toml`:
 
-- **LangSmith Observability + Feedback**
-  - Automatic tracing for each run
-  - “Was this helpful?” 👍/👎 + comment logged as LangSmith feedback
+| Provider | Setting |
+|---|---|
+| Ollama | preset *Ollama* (`http://localhost:11434/v1`), e.g. `llama3.1`, `qwen2.5` |
+| LM Studio | preset *LM Studio* (`http://localhost:1234/v1`) |
+| llama.cpp / vLLM / anything OpenAI-compatible | preset *Custom* + base URL |
+| OpenAI / Anthropic / Gemini / OpenRouter / Groq / Mistral / DeepSeek / Together / xAI | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `TOGETHER_API_KEY`, `XAI_API_KEY` |
+| Optional web search | `TAVILY_API_KEY`, `BRAVE_API_KEY`, or a SearXNG URL |
 
----
+Keys are kept in memory by default. "Remember keys" stores them in `~/.verity/keys.json` with mode 600. Runs, coaching sessions and profiles go in `~/.verity/verity.db` (override the location with `VERITY_HOME`).
 
-## **Getting Started**
+The LLM layer handles common provider quirks itself. For example, it retries without `temperature`, `max_tokens` or `response_format` when a model rejects them. It also extracts JSON from fenced blocks and `<think>` blocks. A smaller, cheaper model can serve as verifier while a stronger one writes.
 
-Follow these steps to set up and run the project locally.
+## Evidence: benchmarks you can re-run
 
-### **Project Structure**
+All three benchmarks are in `bench/`. The results JSON files are committed, and the **Why Verity** page can re-run the first two live.
 
-    essay-writer-streamlit/
-    ├─ app.py
-    ├─ core/
-    │  ├─ __init__.py
-    │  ├─ config.py              # Streamlit secrets loader + missing-secret errors
-    │  ├─ telemetry.py           # LangSmith env configuration helper
-    │  ├─ prompts.py             # Planner/Writer/Critique prompts
-    │  ├─ schemas.py             # Pydantic configs + AgentState typings
-    │  ├─ research.py            # Tavily wrapper + caching + formatting
-    │  ├─ graph.py               # LangGraph pipeline + streaming runner
-    │  ├─ feedback.py            # LangSmith feedback submit helper
-    │  ├─ exporters.py           # MD/TXT/DOCX/PDF exporters (in-memory)
-    │  └─ bundle_zip.py          # Full-run ZIP bundler (includes docx/pdf if present)
-    ├─ .streamlit/
-    │  └─ secrets.toml           # local-only secrets (DO NOT COMMIT)
-    ├─ requirements.txt
-    └─ README.md
+| Benchmark | What it measures | Result |
+|---|---|---|
+| Reference existence, dev set (38 refs: real, no-DOI, retracted, invented, fake DOI, real DOI on wrong paper, real title with wrong details) | Does the checker catch fake references without flagging real ones? | **38/38**, precision 1.00, recall 1.00 |
+| Reference existence, **held-out** set (17 refs, written after tuning, run once) | Generalisation | **16/17**, recall 1.00, precision 0.90 |
+| Claim verification (48 claim–evidence pairs: supported, tampered numbers, wrong source, fabricated ID, uncited statistic, direction flip) | Deterministic layers only, no LLM | **97.5% of errors caught, 0% false alarms** (direction flips 7/8) |
 
-### **Prerequisites**
-- Python **3.10+** recommended (3.11 is ideal)
-- API keys:
-  - **OpenAI** (for LLM generation)
-  - **Tavily** (optional, for web research)
-  - **LangSmith** (optional but recommended, for tracing + feedback)
+```bash
+python bench/run_reference_bench.py
+```
 
-### **Installation**
-1) Create and activate a virtual environment (optional but recommended).
+```bash
+python bench/run_reference_bench.py references_holdout
+```
 
-    Windows (PowerShell):
-    - python -m venv .venv
-    - .\.venv\Scripts\Activate.ps1
+```bash
+python bench/run_claim_bench.py
+```
 
-    macOS/Linux:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
+```bash
+python -m pytest -q
+```
 
-2) Install dependencies.
+There are 21 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
 
-    - pip install -r requirements.txt
+### What we don't claim (limitations)
 
-### **Configuration**
-This project uses **Streamlit Secrets** (no .env).
+- **Verification is not truth.** Verity checks that a claim matches the cited source, not that the source is right.
+- Evidence is mostly **abstract-level** for scholarly APIs unless you upload full texts or fetch pages.
+- The one held-out miss: an **arXiv-only preprint with no DOI** was reported *not found* (a false alarm, not a missed fake).
+- Lexical checks can miss paraphrased contradictions. The LLM judge covers more, but it is only as good as the model you plug in.
+- End-to-end quality with real cloud or local LLMs has **not been benchmarked yet**. This release is the harness. Model evaluations are next.
+- Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
 
-1) Create `.streamlit/secrets.toml` (local only):
+## Architecture
 
-    OPENAI_API_KEY = "your-openai-key"
-    TAVILY_API_KEY = "your-tavily-key"
+```
+app.py                     Streamlit shell (top navigation, theme)
+views/                     home · write · coach · verify · library · models · proof
+verity/
+  llm.py                   model-agnostic client (OpenAI-compatible + Anthropic + demo), role router, quirk fallbacks
+  pipeline.py              brief → research → outline → draft → verify → repair → critique → polish → render
+  research/                backends (OpenAlex, Crossref, arXiv, S2, Wikipedia, SearXNG, Tavily, Brave, uploads, DOI), engine, ledger
+  verify/claims.py         7-layer sentence verifier + trust score
+  verify/references.py     reference parser + registry checker
+  coach/                   stylometry, linter, quote-anchored coaching, drills, voice profiles
+  citations.py             APA / MLA / Chicago / Harvard / IEEE / inline
+  provenance.py            SHA-256 hash-chained event log + authorship attribution
+  export.py · store.py     DOCX/PDF/HTML/zip export · SQLite persistence
+  styles.py · prompts.py   writing modes and rubrics · prompt templates
+bench/                     reference + claim benchmarks and committed results
+tests/                     unit + end-to-end + OpenAI-protocol tests
+```
 
-    LANGCHAIN_API_KEY = "your-langsmith-key"
-    LANGCHAIN_TRACING_V2 = "true"
-    LANGCHAIN_PROJECT = "essay-writer-streamlit"
+```mermaid
+flowchart LR
+  T[Topic + mode] --> B[Brief] --> R[Research: free APIs, web, your files] --> L[(Evidence ledger)]
+  L --> O[Outline] --> D[Draft, streamed] --> V{Verify every sentence}
+  V -- flagged --> F[Repair only flagged sentences] --> V
+  V -- clean --> C[Critique + polish] --> V2{Re-verify; revert if worse} --> E[Essay + trust report + provenance]
+```
 
-2) Ensure `.streamlit/secrets.toml` is NOT committed (it should be ignored via `.gitignore`).
+## License
 
-### **Usage**
-Run the app locally:
-
-    streamlit run app.py
-
-In the app:
-1) Enter your essay topic/task
-2) Choose tone/audience/length and optional research
-3) Click **Generate Essay**
-4) Review:
-   - Outline
-   - Research notes
-   - Draft versions
-   - Critiques
-   - Final + exports + ZIP bundle
-5) Submit 👍/👎 feedback (stored in LangSmith)
-
----
-
-## **How It Works**
-
-1) **Planner**
-   - Creates a structured outline for the essay
-
-2) **Research (optional)**
-   - Generates search queries and pulls notes using Tavily
-
-3) **Writer**
-   - Produces a draft based on plan + notes
-   - Uses critique in follow-up drafts when revisions are enabled
-
-4) **Critique**
-   - Evaluates the draft and provides actionable revision guidance
-
-5) **Research-for-critique (optional)**
-   - Uses critique to request additional targeted research
-
-6) **Revision Loop**
-   - Repeats writer → critique → research until `max_revisions` is reached
-
----
-
-## **Deployment**
-
-This app is deployed on Streamlit Community Cloud:
-https://essay-writer-app.streamlit.app/
-
-To deploy your own fork:
-1) Push the project to GitHub
-2) Create a new Streamlit Cloud app pointing to your repo and `app.py`
-3) Add secrets in Streamlit Cloud settings (same TOML keys as local secrets.toml)
-
----
-
-## **Troubleshooting**
-
-- **Missing secrets**
-  - Ensure OPENAI_API_KEY is set in Streamlit secrets
-  - If web research is enabled, ensure TAVILY_API_KEY is also set
-  - For tracing/feedback, ensure LANGCHAIN_API_KEY is set
-
-- **Model errors**
-  - If a selected model is unavailable for your API key, switch to `gpt-4o-mini` (default) or another available model in the sidebar.
-
-- **Large session memory**
-  - Run history is stored in-session; clearing history from the sidebar can reduce memory usage during long sessions.
-
----
-
-## **License**
-This project is licensed under the MIT License. See the LICENSE file for details.
-
----
-
-## **Contact**
-- Live App: https://essay-writer-app.streamlit.app/
-- For issues/feature requests: open a GitHub Issue in this repository.
-- For questions or feedback, connect with me on [LinkedIn](https://www.linkedin.com/in/brejesh-balakrishnan-7855051b9/)
+See [LICENSE](LICENSE).
