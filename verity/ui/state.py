@@ -28,10 +28,13 @@ def _load_keys_file() -> Dict[str, str]:
 
 
 def save_keys_file(keys: Dict[str, str]) -> None:
-    KEYS_FILE.write_text(json.dumps(keys, indent=2))
+    """Create the file owner-only from the start (no window where it has default permissions)."""
+    fd = os.open(KEYS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(keys, indent=2))
     try:
-        os.chmod(KEYS_FILE, 0o600)
-    except Exception:
+        os.chmod(KEYS_FILE, 0o600)  # in case the file already existed with wider permissions
+    except OSError:
         pass
 
 

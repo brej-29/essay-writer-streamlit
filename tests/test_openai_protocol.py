@@ -87,6 +87,6 @@ def test_pipeline_runs_over_openai_protocol(base_url):
     cfg = ProviderConfig(provider="custom", model="fake-7b", base_url=base_url)
     router = ModelRouter(configs={"writer": cfg, "verifier": cfg, "research": cfg})
     res = Pipeline(WriteConfig(topic="A topic", research_depth="off", words=500), router).run_sync()
-    assert res["verification"]["score"] == 100.0  # analysis only, no factual claims
+    assert res["verification"]["grade"] == "N/A"  # analysis only: nothing verifiable, so no grade is awarded
     assert res["title"] == "Fake title"
     assert any(c["purpose"] == "draft" for c in res["calls"])

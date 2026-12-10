@@ -144,9 +144,15 @@ class ResearchEngine:
             self.emit("research_round", round=r + 1, of=rounds, queries=queries)
             cands = self._rank(self._search_all(queries), focus, core_topic(topic), used)
             new_ids: List[str] = []
+            # per-round budget, so gap-analysis rounds in deep research can still add sources
+            round_cap = cap if rounds == 1 else -(-cap * (r + 1) // rounds)
             for c in cands:
-                if len(ledger) >= cap:
+                if len(ledger) >= round_cap:
                     break
+                if len((c.text or "").strip()) < len(c.title or "") + 60:
+                    # title-only records (no abstract or body) can't support a claim; don't let them pose as evidence
+                    self.stats["no_text_skipped"] = self.stats.get("no_text_skipped", 0) + 1
+                    continue
                 if c.is_retracted:
                     self.stats["retracted_excluded"] += 1
                     self.emit("warn", message=f"Excluded retracted paper: {c.title[:90]}")

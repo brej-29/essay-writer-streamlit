@@ -23,7 +23,11 @@ FACT_CUES = re.compile(
     r"\b(studies|research|researchers|surveys?|data|evidence|reports?|experiments?|trials?|scientists|experts)\s+"
     r"(show|shows|showed|shown|found|find|finds|suggest|suggests|suggested|indicate|indicates|reveal|reveals|demonstrate|"
     r"demonstrates|confirm|confirms|estimate|estimates)\b|\baccording to\b|\ba (recent |large |new )?(study|survey|report|"
-    r"meta-analysis|review|trial)\b|\b(per ?cent|million|billion|trillion|majority of|minority of|doubled|tripled|halved)\b", re.I)
+    r"meta-analysis|review|trial)\b|\b(per ?cent|million|billion|trillion|majority of|minority of|doubled|tripled|halved)\b"
+    r"|\b(the )?(leading|main|primary|biggest|largest|single most important) (cause|driver|source|factor|predictor)s? of\b"
+    r"|\b(double|doubles|triple|triples|halve|halves) (the )?(risk|rate|odds|chance|likelihood|number|amount)\b"
+    r"|\b(is|are|was|were) (proven|scientifically proven|clinically proven)\b|\b(causes?|caused|prevents?|cures?) (cancer|disease|death|"
+    r"obesity|depression|autism|dementia|diabetes)\b|\b(most|all|every|no) (experts|scientists|doctors|researchers|studies)\b", re.I)
 YEAR_RE = re.compile(r"\b(1[89]\d{2}|20\d{2})\b")
 
 STATUS_META = {
@@ -147,6 +151,15 @@ def polarity_conflict(sentence: str, passage: str) -> Optional[str]:
     return None
 
 
+def best_aligned_sentence(sentence: str, passages: List[str]) -> str:
+    """The single source sentence that best matches the claim. Polarity is compared against this, not against
+    whole abstracts, which nearly always contain both 'increase' and 'decrease' somewhere."""
+    cands = [x for p in passages for x in split_sentences(p or "") if len(x.split()) >= 4] or [p for p in passages if p]
+    if not cands:
+        return ""
+    return max(cands, key=lambda x: overlap_score(sentence, x))
+
+
 def _grade(score: float) -> str:
     return "A" if score >= 90 else "B" if score >= 80 else "C" if score >= 65 else "D" if score >= 50 else "F"
 
@@ -156,10 +169,9 @@ def score_claims(claims: List[ClaimCheck], source_flags: List[Dict[str, Any]]) -
     for c in claims:
         counts[c.status] = counts.get(c.status, 0) + 1
     graded = [c for c in claims if STATUS_META.get(c.status, {}).get("weight") is not None]
-    if graded:
-        base = sum(STATUS_META[c.status]["weight"] for c in graded) / len(graded)
-    else:
-        base = 1.0
+    if not graded:  # nothing checkable: never award an A for an essay that makes no verifiable claims
+        return 0.0, "N/A", counts
+    base = sum(STATUS_META[c.status]["weight"] for c in graded) / len(graded)
     penalty = 0.12 * counts.get("fabricated_citation", 0) + 0.08 * counts.get("contradicted", 0)
     penalty += 0.08 * sum(1 for f in source_flags if f.get("type") == "retracted")
     score = round(max(0.0, min(1.0, base - penalty)) * 100, 1)
@@ -251,14 +263,14 @@ def verify_essay(markdown: str, ledger: Ledger, judge: Optional[LLM], evidence_r
                 c.method = "lexical"
                 c.status = "supported" if c.lexical >= 0.6 else "partial" if c.lexical >= 0.35 else "unsupported"
                 c.rationale = f"Lexical overlap with best passage: {c.lexical:.0%}."
-            conflict = polarity_conflict(c.sentence, " ".join(
-                p.text for sid in c.cited for p in ledger.get(sid).passages) or c.evidence)
+            conflict = polarity_conflict(c.sentence, best_aligned_sentence(
+                c.sentence, [p.text for sid in c.cited for p in ledger.get(sid).passages] or [c.evidence]))
             if conflict and c.status in ("supported", "partial"):
                 c.status = "contradicted" if c.method == "lexical" else "partial"
                 c.rationale = (c.rationale + " " + conflict).strip()
                 c.flags.append("polarity")
-            if c.numbers_missing and c.status == "supported":
-                c.status = "partial"
+            if c.numbers_missing and c.status in ("supported", "partial"):
+                c.status = "unsupported"  # a figure the source does not contain is not 'partly' right
                 c.rationale = (c.rationale + f" Number(s) {', '.join(c.numbers_missing)} not found in the cited source.").strip()
             if c.flags and c.status == "supported":
                 c.status = "partial"

@@ -52,21 +52,25 @@ def format_reference(s: Source, style: str, n: int = 0) -> str:
     year = s.year or "n.d."
     link = _doi_url(s)
     venue = s.venue or ""
+    t = (s.title or "Untitled").rstrip(". ")
+    ends = t[-1:] in "?!"
+    tp = t if ends else t + "."          # 'Mobility?' not 'Mobility?.'
+    tc = t if ends else t + ","
     if style in ("APA", "Inline links"):
         au = _authors_apa(s.authors) or venue or "Anonymous"
-        return f"{au} ({year}). {s.title}. {('*' + venue + '*. ') if venue else ''}{link}".strip()
+        return f"{au} ({year}). {tp} {('*' + venue + '*. ') if venue else ''}{link}".strip()
     if style == "Harvard":
         au = _authors_apa(s.authors).replace(", &", " and") or "Anonymous"
         return f"{au} ({year}) '{s.title}', {('*' + venue + '*. ') if venue else ''}{('Available at: ' + link) if link else ''}".strip()
     if style == "MLA":
         au = _authors_mla(s.authors)
-        return f"{au + '. ' if au else ''}\"{s.title}.\" {('*' + venue + '*, ') if venue else ''}{year}{', ' + link if link else ''}."
+        return f"{au + '. ' if au else ''}\"{tp}\" {('*' + venue + '*, ') if venue else ''}{year}{', ' + link if link else ''}."
     if style == "Chicago":
         au = ", ".join(s.authors[:3]) + (" et al." if len(s.authors) > 3 else "")
-        return f"{au + '. ' if au else ''}{year}. \"{s.title}.\" {('*' + venue + '*. ') if venue else ''}{link}".strip()
+        return f"{au + '. ' if au else ''}{year}. \"{tp}\" {('*' + venue + '*. ') if venue else ''}{link}".strip()
     if style == "IEEE":
         au = ", ".join(f"{_initials(x)} {_surname(x)}".strip() for x in s.authors[:6]) + (" et al." if len(s.authors) > 6 else "")
-        return f"[{n}] {au + ', ' if au else ''}\"{s.title},\" {('*' + venue + '*, ') if venue else ''}{year}.{(' ' + link) if link else ''}"
+        return f"[{n}] {au + ', ' if au else ''}\"{tc}\" {('*' + venue + '*, ') if venue else ''}{year}.{(' ' + link) if link else ''}"
     return f"{s.title} ({year}) {link}"
 
 
