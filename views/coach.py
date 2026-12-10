@@ -82,7 +82,7 @@ tabs = st.tabs(["🧭 Overview", "🖍️ Annotated", "🧬 Style fingerprint", 
 with tabs[0]:
     a, b = st.columns([1, 2], gap="large")
     with a:
-        st.echarts_chart(C.ring(res["overall"] or 0, 10, "overall / 10"), height=230)
+        st.echarts_chart(C.ring(res["overall"] or 0, 10, res.get("overall_kind", "overall / 10")), height=230)
         st.html(f'<div class="v-card"><div class="v-eyebrow">How you sound</div><p style="margin-top:6px">{E(fb.get("voice_description", ""))}</p></div>')
     with b:
         st.html(f'<div class="v-card"><div class="v-eyebrow">Summary</div><p style="margin-top:6px;font-size:1.02rem">{E(fb.get("summary", ""))}</p></div>')

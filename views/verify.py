@@ -77,7 +77,8 @@ if res:
     for r in res:
         m = r.get("match") or {}
         detail = ""
-        if m:
+        weak = r["status"] == "not_found" and (m.get("title_sim") or 0) < 0.6  # don't suggest an unrelated paper
+        if m and not weak:
             link = m.get("url") or (f"https://doi.org/{m['doi']}" if m.get("doi") else "")
             detail = (f'Closest record: <b>{E(m.get("title", "")[:140])}</b> · {E(", ".join(m.get("authors", [])[:3]))} · {m.get("year")} '
                       f'{("· <a href=" + chr(34) + E(link) + chr(34) + " target=_blank>" + E(m.get("doi") or link) + "</a>") if link else ""}'

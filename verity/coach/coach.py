@@ -48,11 +48,22 @@ def analyze(text: str, goal: str, mode_key: str, llm: LLM, focus: List[str],
                                  "severity": "good" if kind == "strengths" else it.get("severity", "medium"), "source": "coach"})
             else:
                 dropped += 1
+        if kind == "issues":  # the same span flagged twice (linter + long-sentence rule) is one issue
+            seen, uniq = set(), []
+            for it in keep:
+                if (it["start"], it["end"]) not in seen:
+                    seen.add((it["start"], it["end"]))
+                    uniq.append(it)
+            keep = uniq
         fb[kind] = keep
     rubric = [r for r in fb.get("rubric", []) or [] if isinstance(r, dict)]
     overall = round(sum(float(r.get("score", 0) or 0) for r in rubric) / len(rubric), 1) if rubric else None
+    overall_kind = "overall / 10"
+    if overall is None and fit:  # no rubric judgement (e.g. demo coach): report measured style fit, labelled as such
+        overall = round(10 * sum(f["fit"] for f in fit.values()) / len(fit), 1)
+        overall_kind = "style fit / 10"
     return {"metrics": met, "fit": fit, "aspiration_metrics": asp_metrics, "feedback": fb,
-            "annotations": merge_annotations(anchored, lint(text)), "overall": overall, "dropped_quotes": dropped,
+            "annotations": merge_annotations(anchored, lint(text)), "overall": overall, "overall_kind": overall_kind, "dropped_quotes": dropped,
             "mode": mode_key, "goal": goal}
 
 

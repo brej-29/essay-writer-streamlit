@@ -54,6 +54,7 @@ class Source:
     passages: List[Passage] = field(default_factory=list)
     relevance: float = 0.0
     coverage: float = 1.0
+    anchor_cov: float = 1.0
     notes: List[Dict[str, Any]] = field(default_factory=list)
 
     # ------------------------------------------------------------------ helpers

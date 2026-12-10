@@ -142,7 +142,10 @@ time year years education research health new world life work role case cases wa
 approach approaches system systems level levels group groups factor factors issue issues question questions
 change changes development problem problems policy policies model models data result results public social
 child children young adult adults among across within between high low good bad better best essay argument
-position take should whether toward towards
+position take should whether toward towards actually really truly ordinary normal regular usual typical common
+compared compare versus vs than more less worse whole overall better worth matter matters important real
+hurt hurts harm harms help helps improve improves affect affects increase increases reduce reduces boost boosts
+cause causes lead leads influence influences good bad
 """))
 
 

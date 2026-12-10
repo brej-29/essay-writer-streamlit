@@ -85,10 +85,12 @@ class ResearchEngine:
         mx = max(scores) or 1.0
         weights = topic_term_weights(core or focus, queries)
         total_w = sum(weights.values()) or 1.0
+        anchors = [t for t in weights if t not in GENERIC]  # the specific terms: 'home', 'productivity', 'smartphone'
         for c, s in zip(cands, scores):
             doc = set(stems(f"{c.title} {c.text[:2500]}"))
             cov = sum(w for t, w in weights.items() if t in doc) / total_w
             c.coverage = round(cov, 3)
+            c.anchor_cov = round(sum(t in doc for t in anchors) / len(anchors), 3) if anchors else 1.0
             text_bonus = 0.1 if len(c.text) > 200 else (-0.3 if len(c.text) < 60 else 0)
             c.relevance = round(0.45 * (s / mx) + 0.35 * cov + 0.2 * c.credibility() + text_bonus, 4)
         return sorted(cands, key=lambda c: -c.relevance)
@@ -143,6 +145,11 @@ class ResearchEngine:
             used += queries
             self.emit("research_round", round=r + 1, of=rounds, queries=queries)
             cands = self._rank(self._search_all(queries), focus, core_topic(topic), used)
+            # coverage gate relative to the best candidate, so awkward topic wording can't starve the ledger
+            gate = min(0.45, 0.6 * max((getattr(c, "coverage", 0.0) for c in cands), default=0.0))
+            n_anchor = len([t for t in topic_term_weights(core_topic(topic)) if t not in GENERIC])
+            need = 1.0 if n_anchor <= 2 else 0.67 if n_anchor == 3 else 0.5
+            anchor_gate = min(need, max((getattr(c, "anchor_cov", 1.0) for c in cands), default=1.0))
             new_ids: List[str] = []
             # per-round budget, so gap-analysis rounds in deep research can still add sources
             round_cap = cap if rounds == 1 else -(-cap * (r + 1) // rounds)
@@ -157,7 +164,7 @@ class ResearchEngine:
                     self.stats["retracted_excluded"] += 1
                     self.emit("warn", message=f"Excluded retracted paper: {c.title[:90]}")
                     continue
-                if c.relevance < 0.25 or getattr(c, "coverage", 1.0) < 0.45:
+                if c.relevance < 0.25 or getattr(c, "coverage", 1.0) < gate or getattr(c, "anchor_cov", 1.0) < anchor_gate:
                     self.stats["off_topic_skipped"] = self.stats.get("off_topic_skipped", 0) + 1
                     continue
                 before = len(ledger)
