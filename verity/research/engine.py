@@ -8,7 +8,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from verity import prompts
 from verity.llm import LLM
-from verity.research.backends import BACKENDS
+from verity.research.backends import BACKENDS, submit_ctx
 from verity.research.sources import Ledger, Source
 from verity.styles import RESEARCH_DEPTHS
 from verity.textutil import BM25, GENERIC, dedupe_keep_order, fuzzy_find, stems, tokens
@@ -59,7 +59,7 @@ class ResearchEngine:
         jobs = [(q, b) for q in queries for b in self.backends]
         out: List[Source] = []
         with ThreadPoolExecutor(max_workers=min(8, max(1, len(jobs)))) as ex:
-            futs = {ex.submit(self.search_fns[b], q, self.cfg["per_query"]): (q, b) for q, b in jobs}
+            futs = {submit_ctx(ex, self.search_fns[b], q, self.cfg["per_query"]): (q, b) for q, b in jobs}
             for f in as_completed(futs):
                 q, b = futs[f]
                 try:
@@ -94,6 +94,36 @@ class ResearchEngine:
             text_bonus = 0.1 if len(c.text) > 200 else (-0.3 if len(c.text) < 60 else 0)
             c.relevance = round(0.45 * (s / mx) + 0.35 * cov + 0.2 * c.credibility() + text_bonus, 4)
         return sorted(cands, key=lambda c: -c.relevance)
+
+    # ------------------------------------------------------------------ LLM screen
+    def _screen(self, cands: List[Source], topic: str, questions: List[str], limit: int) -> List[Source]:
+        """Optional semantic screen by the research model on top of the lexical ranking. If the model returns
+        nothing usable (or the demo model is in use), the lexical ranking stands unchanged."""
+        head = [c for c in cands if getattr(c, "coverage", 1.0) > 0][:limit]
+        if len(head) < 3 or self.llm is None:
+            return cands
+        lines = [f"{i}: {c.title[:160]} — {(c.text or '')[:260].replace(chr(10), ' ')}" for i, c in enumerate(head)]
+        try:
+            data = self.llm.complete_json("You are a careful research librarian.",
+                                          prompts.RELEVANCE_SCREEN.format(topic=topic, questions="; ".join(questions[:6]),
+                                                                          candidates="\n".join(lines)),
+                                          purpose="research:screen", default={}, ctx={"topic": topic})
+        except Exception as e:  # noqa: BLE001
+            self.emit("warn", message=f"Relevance screen skipped: {str(e)[:100]}")
+            return cands
+        keep = data.get("keep") if isinstance(data, dict) else None
+        if not isinstance(keep, list):
+            return cands
+        keep_idx = {int(k) for k in keep if str(k).strip().lstrip("-").isdigit() and 0 <= int(k) < len(head)}
+        if len(keep_idx) < min(2, len(head)):  # a screen that rejects (nearly) everything is more likely wrong than right
+            return cands
+        dropped = [head[i] for i in range(len(head)) if i not in keep_idx]
+        for d in dropped:
+            self.stats["screened_out"] = self.stats.get("screened_out", 0) + 1
+        if dropped:
+            self.emit("info", message=f"Relevance screen removed {len(dropped)} off-topic result(s), e.g. '{dropped[0].title[:80]}'.")
+        dropped_ids = {id(d) for d in dropped}
+        return [c for c in cands if id(c) not in dropped_ids]
 
     # ------------------------------------------------------------------ notes
     def _notes(self, ledger: Ledger, sids: List[str], questions: List[str]) -> List[Dict[str, Any]]:
@@ -150,6 +180,7 @@ class ResearchEngine:
             n_anchor = len([t for t in topic_term_weights(core_topic(topic)) if t not in GENERIC])
             need = 1.0 if n_anchor <= 2 else 0.67 if n_anchor == 3 else 0.5
             anchor_gate = min(need, max((getattr(c, "anchor_cov", 1.0) for c in cands), default=1.0))
+            cands = self._screen(cands, topic, sub_q, limit=cap * 2)
             new_ids: List[str] = []
             # per-round budget, so gap-analysis rounds in deep research can still add sources
             round_cap = cap if rounds == 1 else -(-cap * (r + 1) // rounds)

@@ -9,6 +9,7 @@ can consume it as a generator.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import queue
 import threading
@@ -23,6 +24,7 @@ from verity import prompts
 from verity.citations import final_markdown
 from verity.llm import LLMError, ModelRouter
 from verity.provenance import ProvenanceLog
+from verity.research.backends import using_env
 from verity.research.engine import ResearchEngine
 from verity.research.sources import Ledger, Source
 from verity.styles import EVIDENCE_RULES, mode as get_mode
@@ -79,8 +81,10 @@ def _split_sections(md: str) -> List[str]:
 
 class Pipeline:
     def __init__(self, cfg: WriteConfig, router: ModelRouter,
-                 search_fns: Optional[Dict[str, Callable]] = None, on_event: Optional[Callable[[Dict], None]] = None):
+                 search_fns: Optional[Dict[str, Callable]] = None, on_event: Optional[Callable[[Dict], None]] = None,
+                 research_env: Optional[Dict[str, str]] = None):
         self.cfg = cfg
+        self.research_env = dict(research_env or {})  # this session's research keys; never stored in results
         self.router = router
         self.search_fns = search_fns
         self.mode = get_mode(cfg.mode)
@@ -120,7 +124,7 @@ class Pipeline:
 
     # ------------------------------------------------------------------ public
     def stream(self) -> Iterator[Dict[str, Any]]:
-        t = threading.Thread(target=self._safe_run, daemon=True)
+        t = threading.Thread(target=contextvars.copy_context().run, args=(self._safe_run,), daemon=True)
         t.start()
         while True:
             ev = self._q.get()
@@ -136,7 +140,8 @@ class Pipeline:
 
     def _safe_run(self) -> None:
         try:
-            self.result = self._run()
+            with using_env(self.research_env):
+                self.result = self._run()
             self.emit("done", result=self.result)
         except RunCancelled:
             self.emit("cancelled", message="Run cancelled.")

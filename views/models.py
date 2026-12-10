@@ -95,15 +95,13 @@ with tabs[len(ROLES)]:
         searx = st.text_input("SearXNG URL (self-hosted web search)", value=env.get("SEARXNG_URL", "http://localhost:8888"))
     with c2:
         for k in SECRET_ENV:
-            v = st.text_input(k, type="password", key=f"env_{k}", placeholder="•••• set" if os.environ.get(k) else "not set")
+            have = (ss.get("research_keys") or {}).get(k) or os.environ.get(k)
+            v = st.text_input(k, type="password", key=f"env_{k}", placeholder="•••• set" if have else "not set")
             if v:
-                os.environ[k] = v
+                ss.setdefault("research_keys", {})[k] = v  # this session only
     if st.button("Save research settings", type="primary"):
         env = {"VERITY_CONTACT_EMAIL": email, "SEARXNG_URL": searx}
         store.set_setting("research_env", env)
-        for k in PLAIN_ENV:
-            if env.get(k):
-                os.environ[k] = env[k]
         st.toast("Saved", icon="💾")
     st.html('<div class="v-grid">' + "".join(
         f'<div class="v-card" style="padding:14px 16px"><b>{E(b["label"])}</b> {C.chips([(b["group"], "gray"), ("free" if b["free"] else "key", "green" if b["free"] else "amber")])}'
@@ -114,7 +112,7 @@ with tabs[len(ROLES) + 1]:
                 f"`{E(str(_load_keys_file.__globals__['KEYS_FILE']))}` (file mode 600). They are never sent anywhere except the provider you chose.")
     if st.button("Remember keys on this machine"):
         data = {f"provider:{k}": v for k, v in ss.api_keys.items() if v}
-        data.update({k: os.environ[k] for k in SECRET_ENV if os.environ.get(k)})
+        data.update({k: v for k, v in (ss.get("research_keys") or {}).items() if k in SECRET_ENV and v})
         save_keys_file(data)
         st.toast(f"Stored {len(data)} key(s) locally", icon="🔑")
     if st.button("Forget stored keys"):

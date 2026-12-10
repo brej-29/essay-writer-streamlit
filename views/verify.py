@@ -4,9 +4,10 @@ import json
 import pandas as pd
 import streamlit as st
 
+from verity.research import backends as B
 from verity.research.backends import file_to_text
 from verity.ui import components as C
-from verity.ui.state import get_router, get_store, model_chip_html
+from verity.ui.state import get_router, get_store, model_chip_html, research_env
 from verity.verify.references import STATUS_INFO, ParsedRef, check_references, parse_reference, split_references
 
 store = get_store()
@@ -61,7 +62,8 @@ if go:
         st.warning("No references found. Make sure each entry has a year or DOI.")
         st.stop()
     bar = st.progress(0.0, text=f"Checking {len(refs)} references against Crossref + OpenAlex…")
-    results = check_references(refs, progress=lambda d, n: bar.progress(d / n, text=f"Checked {d}/{n}"))
+    with B.using_env(research_env()):
+        results = check_references(refs, progress=lambda d, n: bar.progress(d / n, text=f"Checked {d}/{n}"))
     bar.empty()
     ss.ref_results = [r.to_dict() for r in results]
     store.save_ref_check(ss.ref_results)

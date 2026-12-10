@@ -46,7 +46,7 @@ The in-app **Why Verity** page has the full comparison, the caveats, and a "try 
 - Evidence ledger: sources are numbered `[S#]` and deduplicated, passages are ranked with BM25, and evidence notes are kept only if the quote is found verbatim in the source.
 - Pipeline: brief → research → outline → streamed drafting → **verify** → **targeted repair** → critique → polish. If polishing would lower verified accuracy, the polish is reverted.
 - Seven verification layers:
-  1. Ledger check (a citation that isn't in the ledger is flagged as fabricated)
+  1. Ledger check (a citation that isn't in the ledger is flagged as fabricated), plus a quotation check (quoted words must appear in the cited source)
   2. Numbers check
   3. Polarity and negation check
   4. Lexical support
@@ -121,7 +121,7 @@ All three benchmarks are in `bench/`. The results JSON files are committed, and 
 |---|---|---|
 | Reference existence, dev set (38 refs: real, no-DOI, retracted, invented, fake DOI, real DOI on wrong paper, real title with wrong details) | Does the checker catch fake references without flagging real ones? | **38/38**, precision 1.00, recall 1.00 |
 | Reference existence, **held-out** set (17 refs, written after tuning, run once) | Generalisation | **16/17**, recall 1.00, precision 0.90 |
-| Claim verification (48 claim–evidence pairs embedded in multi-sentence abstracts with mixed polarity: supported, tampered numbers, wrong source, fabricated ID, uncited statistic, direction flip) | Deterministic layers only, no LLM | **97.5% of errors caught, 0% false alarms** (direction flips 7/8) |
+| Claim verification (64 cases embedded in multi-sentence abstracts with mixed polarity: supported, tampered numbers, wrong source, fabricated ID, uncited statistic, direction flip, verbatim quote, misquote) | Deterministic layers only, no LLM | **97.9% of errors caught, 0% false alarms** (direction flips 7/8; quotations 16/16) |
 
 ```bash
 python bench/run_reference_bench.py
@@ -139,7 +139,7 @@ python bench/run_claim_bench.py
 python -m pytest -q
 ```
 
-There are 26 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
+There are 30 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
 
 ### What we don't claim (limitations)
 
@@ -150,7 +150,7 @@ There are 26 tests. One of them runs the full pipeline against a fake **OpenAI-c
 - End-to-end quality with real cloud or local LLMs has **not been benchmarked yet**. This release is the harness. Model evaluations are next.
 - Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
-- Verity is a **single-user local app**: research API keys set in the UI apply to the whole Streamlit process. Don't host it for several users without adding per-user key storage.
+- Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session.
 
 ## Architecture
 

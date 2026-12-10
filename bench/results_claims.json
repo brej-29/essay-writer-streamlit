@@ -1,9 +1,9 @@
 {
   "benchmark": "claim-verification (deterministic layers only, no LLM)",
-  "date": "2026-12-10 18:15",
-  "n": 48,
-  "seconds": 0.01,
-  "error_detection_rate": 0.975,
+  "date": "2026-12-10 19:19",
+  "n": 64,
+  "seconds": 0.02,
+  "error_detection_rate": 0.979,
   "false_alarm_rate": 0.0,
   "by_kind": {
     "supported": {
@@ -47,6 +47,20 @@
       "statuses": {
         "contradicted": 7,
         "supported": 1
+      }
+    },
+    "verbatim_quote": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "supported": 8
+      }
+    },
+    "misquote": {
+      "n": 8,
+      "correct": 8,
+      "statuses": {
+        "unsupported": 8
       }
     }
   },
@@ -105,6 +119,22 @@
       "numbers_missing": []
     },
     {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cStudents who took practice tests recalled 61% of the material after one week, compared\u201d [S1].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.818,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cStudents who took rarely tests recalled 61% of the material after one week, compared\u201d [S1].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.727,
+      "numbers_missing": []
+    },
+    {
       "kind": "supported",
       "sentence": "Neighbourhoods with over 30 percent tree canopy recorded surface temperatures up to 5 degrees Celsius lower than treeless blocks [S2].",
       "status": "supported",
@@ -158,6 +188,22 @@
       "numbers_missing": []
     },
     {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cNeighbourhoods with more than 30 percent tree canopy recorded summer surface temperatures up to\u201d [S2].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.818,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cNeighbourhoods with more than 30 rarely tree canopy recorded summer surface temperatures up to\u201d [S2].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.727,
+      "numbers_missing": []
+    },
+    {
       "kind": "supported",
       "sentence": "Adolescents using screens in the hour before bed slept on average 24 minutes less per night than peers who did not [S3].",
       "status": "supported",
@@ -207,6 +253,22 @@
       "status": "contradicted",
       "correct": true,
       "lexical": 0.917,
+      "numbers_missing": []
+    },
+    {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cAdolescents who used screens in the hour before bed slept on average 24 minutes\u201d [S3].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.818,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cAdolescents who used rarely in the hour before bed slept on average 24 minutes\u201d [S3].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.727,
       "numbers_missing": []
     },
     {
@@ -263,6 +325,22 @@
       "numbers_missing": []
     },
     {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cMicroplastic particles were detected in 17 of 22 human blood samples analysed in the\u201d [S4].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.818,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cMicroplastic particles were rarely in 17 of 22 human blood samples analysed in the\u201d [S4].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.727,
+      "numbers_missing": []
+    },
+    {
       "kind": "supported",
       "sentence": "Fully remote employees reported 13 percent higher productivity on call-handling tasks over a nine-month trial [S5].",
       "status": "supported",
@@ -312,6 +390,22 @@
       "status": "contradicted",
       "correct": true,
       "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cEmployees working fully remotely reported 13 percent higher productivity on call-handling tasks over a\u201d [S5].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.857,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cEmployees working fully rarely reported 13 percent higher productivity on call-handling tasks over a\u201d [S5].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.786,
       "numbers_missing": []
     },
     {
@@ -367,6 +461,22 @@
       "numbers_missing": []
     },
     {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cReefs exposed to marine heatwaves lost an estimated 50 percent of their hard coral\u201d [S6].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.833,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cReefs exposed to rarely heatwaves lost an estimated 50 percent of their hard coral\u201d [S6].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.75,
+      "numbers_missing": []
+    },
+    {
       "kind": "supported",
       "sentence": "Pupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight [S7].",
       "status": "supported",
@@ -416,6 +526,22 @@
       "status": "contradicted",
       "correct": true,
       "lexical": 1.0,
+      "numbers_missing": []
+    },
+    {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cPupils in dual-language programmes scored 0.3 standard deviations higher in reading by grade eight\u201d [S7].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.857,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cPupils in dual-language rarely scored 0.3 standard deviations higher in reading by grade eight\u201d [S7].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.786,
       "numbers_missing": []
     },
     {
@@ -469,6 +595,22 @@
       "status": "contradicted",
       "correct": true,
       "lexical": 0.933,
+      "numbers_missing": []
+    },
+    {
+      "kind": "verbatim_quote",
+      "sentence": "As the authors put it, \u201cA 12-week aerobic exercise programme reduced depressive symptom scores by 25 percent relative to\u201d [S8].",
+      "status": "supported",
+      "correct": true,
+      "lexical": 0.857,
+      "numbers_missing": []
+    },
+    {
+      "kind": "misquote",
+      "sentence": "As the authors put it, \u201cA 12-week aerobic rarely programme reduced depressive symptom scores by 25 percent relative to\u201d [S8].",
+      "status": "unsupported",
+      "correct": true,
+      "lexical": 0.786,
       "numbers_missing": []
     }
   ]

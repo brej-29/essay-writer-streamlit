@@ -1,11 +1,13 @@
 """Search backends. Scholarly ones are free and key-less; web ones are optional/self-hosted."""
 from __future__ import annotations
 
+import contextvars
 import html
 import io
 import os
 import re
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from typing import Callable, Dict, List, Optional
 
 import httpx
@@ -28,6 +30,34 @@ class _RetryClient(httpx.Client):
             wait = float(r.headers.get("retry-after", 0) or 0) or (0.8 * (2 ** attempt))
             _t.sleep(min(wait, 8))
         return r
+
+
+
+# ---------------------------------------------------------------------------- per-session settings
+# Research keys and URLs come from the current session first (set with `using_env`), then from the process
+# environment (the operator's defaults). A ContextVar keeps two users' keys apart; copy_context() carries it
+# into worker threads.
+_ENV: contextvars.ContextVar = contextvars.ContextVar("verity_research_env", default=None)
+
+
+def env(name: str, default: Optional[str] = None) -> Optional[str]:
+    d = _ENV.get() or {}
+    return d.get(name) or os.environ.get(name) or default
+
+
+@contextmanager
+def using_env(values: Optional[Dict[str, str]]):
+    token = _ENV.set({k: v for k, v in (values or {}).items() if v})
+    try:
+        yield
+    finally:
+        _ENV.reset(token)
+
+
+def submit_ctx(ex, fn, *args):
+    """ThreadPoolExecutor.submit that carries the caller's context (and so its session keys) into the thread."""
+    ctx = contextvars.copy_context()
+    return ex.submit(ctx.run, fn, *args)
 
 
 def _client() -> httpx.Client:
@@ -59,10 +89,10 @@ def _openalex_abstract(inv: Optional[Dict[str, List[int]]]) -> str:
 
 def _openalex_params(extra: Dict) -> Dict:
     p = dict(extra)
-    if os.environ.get("OPENALEX_API_KEY"):
-        p["api_key"] = os.environ["OPENALEX_API_KEY"]
-    if os.environ.get("VERITY_CONTACT_EMAIL"):
-        p["mailto"] = os.environ["VERITY_CONTACT_EMAIL"]
+    if env("OPENALEX_API_KEY"):
+        p["api_key"] = env("OPENALEX_API_KEY")
+    if env("VERITY_CONTACT_EMAIL"):
+        p["mailto"] = env("VERITY_CONTACT_EMAIL")
     return p
 
 
@@ -188,8 +218,8 @@ def search_arxiv(query: str, limit: int = 5) -> List[Source]:
 
 def search_semantic_scholar(query: str, limit: int = 5) -> List[Source]:
     headers = {}
-    if os.environ.get("S2_API_KEY"):
-        headers["x-api-key"] = os.environ["S2_API_KEY"]
+    if env("S2_API_KEY"):
+        headers["x-api-key"] = env("S2_API_KEY")
     with _client() as c:
         r = c.get("https://api.semanticscholar.org/graph/v1/paper/search", headers=headers, params={
             "query": query, "limit": limit,
@@ -255,7 +285,7 @@ def fetch_page_text(url: str, max_chars: int = 20000) -> str:
 
 
 def search_searxng(query: str, limit: int = 5) -> List[Source]:
-    base = os.environ.get("SEARXNG_URL", "http://localhost:8888")
+    base = env("SEARXNG_URL", "http://localhost:8888")
     with _client() as c:
         r = c.get(f"{base.rstrip('/')}/search", params={"q": query, "format": "json"})
         r.raise_for_status()
@@ -267,7 +297,7 @@ def search_searxng(query: str, limit: int = 5) -> List[Source]:
 
 
 def search_tavily(query: str, limit: int = 5) -> List[Source]:
-    key = os.environ.get("TAVILY_API_KEY")
+    key = env("TAVILY_API_KEY")
     if not key:
         raise RuntimeError("TAVILY_API_KEY not set")
     with _client() as c:
@@ -279,7 +309,7 @@ def search_tavily(query: str, limit: int = 5) -> List[Source]:
 
 
 def search_brave(query: str, limit: int = 5) -> List[Source]:
-    key = os.environ.get("BRAVE_API_KEY")
+    key = env("BRAVE_API_KEY")
     if not key:
         raise RuntimeError("BRAVE_API_KEY not set")
     with _client() as c:

@@ -16,7 +16,7 @@ from verity.research.sources import Ledger
 from verity.styles import CITATION_STYLES, EVIDENCE_RULES, LENGTHS, MODES, RESEARCH_DEPTHS
 from verity.textutil import word_count
 from verity.ui import components as C
-from verity.ui.state import get_router, get_store, model_chip_html
+from verity.ui.state import get_router, get_store, model_chip_html, research_env
 from verity.verify.claims import STATUS_META, verify_essay
 
 store = get_store()
@@ -147,7 +147,7 @@ def _user_sources() -> list:
 
 
 ICONS = {"stage": "▶", "research_plan": "🗺️", "research_round": "🔁", "search": "🔎", "source": "📄", "warn": "⚠️",
-         "research_gaps": "🧩", "section_start": "✍️", "repair_fix": "🔧", "repair_round": "🛡️", "models": "🧠"}
+         "research_gaps": "🧩", "section_start": "✍️", "repair_fix": "🔧", "repair_round": "🛡️", "models": "🧠", "info": "🧹"}
 
 
 def _feed_text(ev: dict) -> str | None:
@@ -178,6 +178,8 @@ def _feed_text(ev: dict) -> str | None:
         return f"<b>[{s['sid']}]</b> {E(s['title'][:90])} <span class='v-muted'>({s.get('year') or 'n.d.'}, {E(s.get('origin', ''))})</span>"
     if t == "warn":
         return f"<span style='color:#fbbf24'>{E(ev['message'])}</span>"
+    if t == "info":
+        return E(ev["message"])
     if t == "research_gaps":
         return "Gaps: " + (E("; ".join(ev.get("gaps", [])[:3])) or "none") + (" → new queries" if ev.get("queries") else "")
     if t == "section_start":
@@ -221,7 +223,7 @@ def run_view(cfg: WriteConfig) -> None:
             + C.chips([(f"{m['icon']} {m['label']}", ""), (f"research: {cfg.research_depth}", "cyan"),
                        (f"~{cfg.words} words", "gray"), (cfg.citation_style, "gray")]) + "</div>")
     h2.button("⏹ Stop", on_click=_stop_run, width="stretch", help="Stops at the next checkpoint. Your settings are kept.")
-    pipe = Pipeline(cfg, get_router())
+    pipe = Pipeline(cfg, get_router(), research_env=research_env())
     ss._active_pipe = pipe
     state = {s: "pending" for s in STAGES}
     rows: list = []

@@ -162,8 +162,8 @@ def check_reference(ref: ParsedRef) -> RefCheck:
         cands: List[Source] = []
         query = " ".join(filter(None, [ref.title, " ".join(ref.authors[:2]), str(ref.year or "")])) or ref.raw[:200]
         with ThreadPoolExecutor(max_workers=2) as ex:
-            f1 = ex.submit(B.search_crossref, query, 5)
-            f2 = ex.submit(B.search_openalex_titles, ref.title or ref.raw[:200], 5)
+            f1 = B.submit_ctx(ex, B.search_crossref, query, 5)
+            f2 = B.submit_ctx(ex, B.search_openalex_titles, ref.title or ref.raw[:200], 5)
             for f in (f1, f2):
                 try:
                     cands += f.result()
@@ -206,7 +206,7 @@ def check_reference(ref: ParsedRef) -> RefCheck:
 def check_references(refs: List[ParsedRef], workers: int = 4, progress=None) -> List[RefCheck]:
     out: List[Optional[RefCheck]] = [None] * len(refs)
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(check_reference, r): i for i, r in enumerate(refs)}
+        futs = {B.submit_ctx(ex, check_reference, r): i for i, r in enumerate(refs)}
         done = 0
         for f, i in list(futs.items()):
             out[i] = f.result()
