@@ -135,7 +135,7 @@ tbl = '<table class="v-table"><tr>' + "".join(f'<th class="{"us" if i == 1 else 
 for r in rows:
     tbl += "<tr>" + "".join(f'<td class="{"us" if i == 1 else ""}">{x}</td>' for i, x in enumerate(r)) + "</tr>"
 tbl += "</table>"
-st.html(tbl)
+st.html(f'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch">{tbl}</div>')
 st.caption("✓ yes · ~ partial, configurable or depends on plan/mode · ✗ not offered as far as public docs show (Dec 2026). "
            "Competitor features change often; corrections welcome. Verity's column is what this repo does today.")
 

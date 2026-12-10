@@ -176,6 +176,10 @@ h1,h2,h3{ letter-spacing:-.02em; }
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"], [data-testid="stFormSubmitButton"] > button[kind="primary"]{
   background: linear-gradient(120deg,#7c3aed,#2563eb 55%,#0891b2); border:0; font-weight:700; letter-spacing:.01em;
   box-shadow: 0 10px 30px -10px rgba(124,58,237,.8); transition: transform .15s ease, box-shadow .2s ease; }
+.stButton > button[kind="primary"]:disabled, .stButton > button[kind="primary"][disabled]{
+  background: rgba(139,92,246,.14) !important; color: #6b7094 !important; box-shadow: none !important;
+  border: 1px dashed rgba(139,92,246,.35) !important; cursor: not-allowed; transform: none !important; }
+[data-testid="stButtonGroup"] > div{ flex-wrap: wrap !important; row-gap: 6px; }
 .stButton > button[kind="primary"]:hover{ transform: translateY(-1px); box-shadow: 0 16px 36px -10px rgba(124,58,237,.95); }
 [data-testid="stTabs"] button[role="tab"]{ font-weight:600; }
 [data-testid="stTextArea"] textarea{ font-size:1rem; line-height:1.6; }

@@ -21,7 +21,7 @@ General AI chat apps write fluent essays and invent their evidence. The numbers 
 | Even strong models cite badly | No model tested beat a 47.5% citation-existence rate across four models and five prompting regimes (arXiv:2603.07287) |
 | Students use AI anyway, and detectors punish the wrong people | 94% of UK undergraduates use generative AI for assessed work; 61% of non-native speakers' human-written essays were wrongly flagged as AI (HEPI, 2026) |
 
-Verity's position: **don't hide the AI, and show the receipts.** See [`docs/RESEARCH.md`](docs/RESEARCH.md) for the market and problem research behind this rebuild.
+Verity's position: **don't hide the AI, and show the receipts.** See [`docs/RESEARCH.md`](docs/RESEARCH.md) for the market and problem research behind this rebuild, and [`docs/REVIEW.md`](docs/REVIEW.md) for an independent review of the app and what was fixed in response.
 
 ## What makes it different
 
@@ -53,7 +53,7 @@ The in-app **Why Verity** page has the full comparison, the caveats, and a "try 
   5. LLM judge
   6. Uncited-fact detector
   7. Retraction and year checks
-- Output: a trust score (0–100, grade A–F), colour-coded sentences with hover evidence, a version history with diffs, human edits that are re-verified, an authorship meter, and APA, MLA, Chicago, Harvard, IEEE or inline-link citations.
+- Output: a trust score (0–100, grade A–F; **N/A** when the text makes no verifiable claims, so opinion-only text never earns a free A), colour-coded sentences with hover evidence, a version history with diffs, human edits that are re-verified, an authorship meter, and APA, MLA, Chicago, Harvard, IEEE or inline-link citations.
 - Export to Markdown, DOCX, PDF and HTML (with trust badge), plus a trust report and a full evidence bundle (zip).
 
 **🎓 Coach** (writing tutor)
@@ -121,7 +121,7 @@ All three benchmarks are in `bench/`. The results JSON files are committed, and 
 |---|---|---|
 | Reference existence, dev set (38 refs: real, no-DOI, retracted, invented, fake DOI, real DOI on wrong paper, real title with wrong details) | Does the checker catch fake references without flagging real ones? | **38/38**, precision 1.00, recall 1.00 |
 | Reference existence, **held-out** set (17 refs, written after tuning, run once) | Generalisation | **16/17**, recall 1.00, precision 0.90 |
-| Claim verification (48 claim–evidence pairs: supported, tampered numbers, wrong source, fabricated ID, uncited statistic, direction flip) | Deterministic layers only, no LLM | **97.5% of errors caught, 0% false alarms** (direction flips 7/8) |
+| Claim verification (48 claim–evidence pairs embedded in multi-sentence abstracts with mixed polarity: supported, tampered numbers, wrong source, fabricated ID, uncited statistic, direction flip) | Deterministic layers only, no LLM | **97.5% of errors caught, 0% false alarms** (direction flips 7/8) |
 
 ```bash
 python bench/run_reference_bench.py
@@ -139,7 +139,7 @@ python bench/run_claim_bench.py
 python -m pytest -q
 ```
 
-There are 21 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
+There are 26 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
 
 ### What we don't claim (limitations)
 
@@ -149,6 +149,8 @@ There are 21 tests. One of them runs the full pipeline against a fake **OpenAI-c
 - Lexical checks can miss paraphrased contradictions. The LLM judge covers more, but it is only as good as the model you plug in.
 - End-to-end quality with real cloud or local LLMs has **not been benchmarked yet**. This release is the harness. Model evaluations are next.
 - Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
+- Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
+- Verity is a **single-user local app**: research API keys set in the UI apply to the whole Streamlit process. Don't host it for several users without adding per-user key storage.
 
 ## Architecture
 

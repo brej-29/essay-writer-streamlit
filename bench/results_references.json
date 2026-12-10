@@ -1,8 +1,9 @@
 {
   "benchmark": "reference-existence",
-  "date": "2026-12-10 17:14",
+  "dataset": "references",
+  "date": "2026-12-10 18:21",
   "n": 38,
-  "seconds": 12.1,
+  "seconds": 11.9,
   "registry_errors": 0,
   "confusion": {
     "tp": 18,

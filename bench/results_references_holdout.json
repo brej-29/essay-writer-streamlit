@@ -1,9 +1,9 @@
 {
   "benchmark": "reference-existence",
   "dataset": "references_holdout",
-  "date": "2026-12-10 17:15",
+  "date": "2026-12-10 18:21",
   "n": 17,
-  "seconds": 7.8,
+  "seconds": 4.2,
   "registry_errors": 0,
   "confusion": {
     "tp": 9,

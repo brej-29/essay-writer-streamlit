@@ -41,7 +41,7 @@ st.html(C.page_header("Write Studio", "Draft with evidence",
 def compose() -> None:
     with st.container(border=True):
         st.markdown("##### What do you want to write?")
-        pick = st.pills("Try an example", list(EXAMPLES), key="example_pick", label_visibility="collapsed")
+        pick = st.pills("Examples · click one to fill the topic", list(EXAMPLES), key="example_pick")
         if pick and ss.get("_last_pick") != pick:
             ss._last_pick = pick
             ss.topic, ss.mode_sel = EXAMPLES[pick]

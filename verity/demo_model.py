@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List
 
 from verity.styles import mode as get_mode
+from verity.coach.stylometry import METRIC_INFO
 from verity.textutil import STOPWORDS, split_sentences, tokens
 
 PLANTED_STAT = "Some estimates suggest that 87% of researchers now consider this question settled"
@@ -24,8 +25,15 @@ def _short_topic(topic: str, n: int = 8) -> str:
     return " ".join(words[:n]) or "the topic"
 
 
-def _kw(topic: str, n: int = 8) -> str:
-    return " ".join(tokens(topic)[:n]) or topic[:40]
+_FILLER = set("actually really truly ordinary take position argue argumentative essay better worse than compared versus "
+              "whether discuss explain".split())
+
+
+def _kw(topic: str, n: int = 6) -> str:
+    """Search-engine style keywords: the topic's first sentence without stopwords or instruction filler."""
+    first = re.split(r"(?<=[?.!])\s", re.sub(r"^[^:]{2,40}:\s*", "", topic.strip()), maxsplit=1)[0]
+    kws = [t for t in tokens(first) if t not in _FILLER]
+    return " ".join(kws[:n]) or topic[:40]
 
 
 def _first_sentence(text: str, min_words: int = 8) -> str:
@@ -162,7 +170,7 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         avg = sum(f["fit"] for f in fit.values()) / max(1, len(fit))
         crit = [{"name": r, "score": max(4, min(9, round(5 + 4 * avg) - (i % 2))), "comment": "Assessed by the offline demo heuristics."}
                 for i, r in enumerate(m["rubric"])]
-        fixes = [{"section": "global", "fix": f"Bring '{k.replace('_', ' ')}' toward {v['lo']}–{v['hi']} (now {v['value']})."}
+        fixes = [{"section": "global", "fix": f"Bring '{METRIC_INFO.get(k, (k.replace('_', ' '),))[0].lower()}' toward {v['lo']}–{v['hi']} (now {v['value']})."}
                  for k, v in fit.items() if v["status"] != "on_target"][:3]
         return json.dumps({"criteria": crit, "overall": round(sum(c["score"] for c in crit) / len(crit)),
                            "strengths": ["Claims are tied to retrieved sources.", "Clear section structure."], "top_fixes": fixes})
@@ -203,6 +211,19 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
     return "{}"
 
 
+def _lint_suggestion(msg: str) -> str:
+    m = msg.lower()
+    for keys, tip in ((("passive",), "Name who acts: put the doer first and give them an active verb."),
+                      (("filler", "hedge", "intensifier", "very", "basically"), "Delete it and reread: the sentence usually stands without it."),
+                      (("clich", "stock phrase"), "Replace it with the concrete point you actually mean."),
+                      (("nominal",), "Turn the noun back into a verb (make a decision → decide)."),
+                      (("long", "words"), "Split it where the idea turns, and lead with the main clause."),
+                      (("wordy", "throat", "important to note"), "Cut the warm-up and start with the claim itself.")):
+        if any(k in m for k in keys):
+            return tip
+    return "Say it more directly, with a concrete noun and an active verb."
+
+
 def _demo_coach(ctx: Dict[str, Any]) -> Dict[str, Any]:
     text = ctx.get("text", "")
     met = ctx.get("metrics", {})
@@ -220,20 +241,16 @@ def _demo_coach(ctx: Dict[str, Any]) -> Dict[str, Any]:
     for it in (ctx.get("lint") or [])[:6]:
         quote = text[it["start"]:it["end"]]
         issues.append({"quote": quote, "type": it["type"], "severity": it["severity"],
-                       "explanation": it["message"], "suggestion": "Try a more specific, active phrasing."})
+                       "explanation": it["message"], "suggestion": _lint_suggestion(it["message"])})
     if sents:
         longest = max(sents, key=lambda s: len(s.split()))
-        if len(longest.split()) > 28:
+        if len(longest.split()) > 28 and not any(i["quote"] == longest for i in issues):
             issues.append({"quote": longest, "type": "clarity", "severity": "high",
                            "explanation": f"At {len(longest.split())} words this sentence asks a lot of the reader.",
                            "suggestion": "Split it where the idea turns, and lead with the main clause."})
-    rubric = []
-    avg_fit = sum(f["fit"] for f in fit.values()) / max(1, len(fit)) if fit else 0.6
-    for i, r in enumerate(m["rubric"]):
-        rubric.append({"name": r, "score": max(3, min(9, round(4 + 5 * avg_fit) + (1 if i % 3 == 0 else 0) - (1 if i % 4 == 1 else 0))),
-                       "comment": "Estimated from measured style metrics (demo coach)."})
+    rubric = []  # judging argument, evidence or citation quality needs a real model: the demo coach does not pretend to
     misses = [k for k, v in fit.items() if v["status"] != "on_target"]
-    priorities = [f"Bring {k.replace('_', ' ')} into the {m['label']} range ({fit[k]['lo']}–{fit[k]['hi']}; you are at {fit[k]['value']})"
+    priorities = [f"Bring {METRIC_INFO.get(k, (k.replace('_', ' '),))[0].lower()} into the {m['label']} range ({fit[k]['lo']}–{fit[k]['hi']}; you are at {fit[k]['value']})"
                   for k in misses[:3]] or ["Keep doing what you're doing: your metrics are on target."]
     demo = {}
     if sents:
@@ -242,7 +259,8 @@ def _demo_coach(ctx: Dict[str, Any]) -> Dict[str, Any]:
         rew = (parts[0].rstrip(".") + ". " + _cap(parts[1])) if len(parts) == 2 else longest
         demo = {"original": longest, "rewrite": rew, "what_changed": "Split at the turn in the idea so each sentence does one job."}
     return {"summary": f"Your writing averages {met.get('avg_sentence_len')} words per sentence with reading ease {met.get('flesch')}. "
-                       f"{len(misses)} of {len(fit)} style targets for {m['label']} writing are off-range. (Demo coach.)",
+                       f"{len(misses)} of {len(fit)} style targets for {m['label']} writing are off-range. (Demo coach: style is measured; "
+                       f"argument and evidence quality need a real model, so no rubric scores are given.)",
             "voice_description": "Measured from metrics only in demo mode.",
             "strengths": strengths, "issues": issues, "rubric": rubric, "priorities": priorities,
             "exercises": [{"title": "One-idea sentences", "instructions": "Take your longest paragraph and give every sentence exactly one idea.", "minutes": 10},
