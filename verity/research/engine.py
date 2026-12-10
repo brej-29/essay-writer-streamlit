@@ -2,18 +2,38 @@
 from __future__ import annotations
 
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from verity import prompts
 from verity.llm import LLM
 from verity.research.backends import BACKENDS
 from verity.research.sources import Ledger, Source
 from verity.styles import RESEARCH_DEPTHS
-from verity.textutil import BM25, dedupe_keep_order, fuzzy_find
+from verity.textutil import BM25, GENERIC, dedupe_keep_order, fuzzy_find, stems, tokens
 
 Emit = Callable[..., None]
 MAX_SOURCES = {"quick": 10, "deep": 18}
+
+
+def core_topic(topic: str) -> str:
+    """The subject itself: drop 'Argumentative essay:'-style prefixes and trailing instructions ('Take a position.')."""
+    t = re.sub(r"^[^:]{2,40}:\s*", "", (topic or "").strip())
+    first = re.split(r"(?<=[?.!])\s", t, maxsplit=1)[0]
+    return first if len(tokens(first)) >= 2 else t
+
+
+def topic_term_weights(core: str, queries: Sequence[str] = ()) -> Dict[str, float]:
+    terms = dedupe_keep_order(stems(core))
+    qs = [set(stems(q)) for q in queries if q]
+    out: Dict[str, float] = {}
+    for t in terms:
+        w = 0.3 if t in GENERIC else 1.0
+        if qs:
+            w *= 0.6 + 0.8 * sum(t in q for q in qs) / len(qs)
+        out[t] = w
+    return out
 
 
 def _fallback_queries(brief: Dict[str, Any], topic: str, n: int) -> List[str]:
@@ -53,16 +73,24 @@ class ResearchEngine:
         self.stats["results"] += len(out)
         return out
 
-    def _rank(self, cands: List[Source], focus: str) -> List[Source]:
+    def _rank(self, cands: List[Source], focus: str, core: str = "", queries: Sequence[str] = ()) -> List[Source]:
+        """Score = BM25 against the research focus + weighted coverage of the core topic terms + credibility.
+        Coverage stops 'Jewish Day School Education' outranking smartphone-ban papers for 'smartphones during the school day':
+        generic words (school, day, students...) count little, terms the planner searched for repeatedly count more."""
         cands = [c for c in cands if c.title]
         if not cands:
             return []
         bm = BM25([f"{c.title} {c.title} {c.text[:1500]}" for c in cands])
         scores = bm.score(focus)
         mx = max(scores) or 1.0
+        weights = topic_term_weights(core or focus, queries)
+        total_w = sum(weights.values()) or 1.0
         for c, s in zip(cands, scores):
+            doc = set(stems(f"{c.title} {c.text[:2500]}"))
+            cov = sum(w for t, w in weights.items() if t in doc) / total_w
+            c.coverage = round(cov, 3)
             text_bonus = 0.1 if len(c.text) > 200 else (-0.3 if len(c.text) < 60 else 0)
-            c.relevance = round(0.7 * (s / mx) + 0.3 * c.credibility() + text_bonus, 4)
+            c.relevance = round(0.45 * (s / mx) + 0.35 * cov + 0.2 * c.credibility() + text_bonus, 4)
         return sorted(cands, key=lambda c: -c.relevance)
 
     # ------------------------------------------------------------------ notes
@@ -114,7 +142,7 @@ class ResearchEngine:
                 break
             used += queries
             self.emit("research_round", round=r + 1, of=rounds, queries=queries)
-            cands = self._rank(self._search_all(queries), focus)
+            cands = self._rank(self._search_all(queries), focus, core_topic(topic), used)
             new_ids: List[str] = []
             for c in cands:
                 if len(ledger) >= cap:
@@ -123,7 +151,8 @@ class ResearchEngine:
                     self.stats["retracted_excluded"] += 1
                     self.emit("warn", message=f"Excluded retracted paper: {c.title[:90]}")
                     continue
-                if c.relevance < 0.25:
+                if c.relevance < 0.25 or getattr(c, "coverage", 1.0) < 0.45:
+                    self.stats["off_topic_skipped"] = self.stats.get("off_topic_skipped", 0) + 1
                     continue
                 before = len(ledger)
                 s = ledger.add(c)

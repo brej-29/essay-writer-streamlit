@@ -10,6 +10,23 @@ from typing import Any, Dict, List, Optional
 from verity.textutil import BM25, chunk_text, normalize, title_similarity
 
 
+_ROLE_WORDS = {"journalist", "editor", "editors", "staff", "anonymous", "unknown", "admin", "author", "authors",
+               "contributor", "contributors", "reporter", "correspondent", "writer", "team", "et", "al", "al.", "n/a"}
+
+
+def clean_authors(names: List[str]) -> List[str]:
+    """Registries sometimes list roles ('journalist'), empty strings or duplicates as authors."""
+    out: List[str] = []
+    for n in names or []:
+        n = " ".join(str(n or "").split()).strip(" ,;")
+        words = {w.strip(".").lower() for w in n.split()}
+        if not n or words & _ROLE_WORDS or n == n.lower() or not any(ch.isalpha() for ch in n):
+            continue
+        if n not in out:
+            out.append(n)
+    return out
+
+
 @dataclass
 class Passage:
     pid: str
@@ -35,6 +52,7 @@ class Source:
     sid: str = ""
     passages: List[Passage] = field(default_factory=list)
     relevance: float = 0.0
+    coverage: float = 1.0
     notes: List[Dict[str, Any]] = field(default_factory=list)
 
     # ------------------------------------------------------------------ helpers
@@ -123,6 +141,7 @@ class Ledger:
         return list(self.sources.keys())
 
     def add(self, src: Source) -> Source:
+        src.authors = clean_authors(src.authors)
         k = src.key()
         if k in self._keys:
             existing = self.sources[self._keys[k]]

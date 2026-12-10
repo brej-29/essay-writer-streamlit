@@ -114,9 +114,41 @@ def chunk_text(text: str, words: int = 140, overlap: int = 30) -> List[str]:
     return out
 
 
+def stem(t: str) -> str:
+    """Very light English suffix stripping (plurals, -ing, -ed) so 'smartphones' matches 'smartphone'."""
+    if len(t) <= 4 or t.isdigit():
+        return t
+    if t.endswith("ies") and len(t) > 5:
+        return t[:-3] + "y"
+    if t.endswith(("sses", "shes", "ches", "xes")):
+        return t[:-2]
+    if t.endswith("s") and not t.endswith(("ss", "us", "is")):
+        return t[:-1]
+    if t.endswith("ing") and len(t) > 6:
+        return t[:-3]
+    if t.endswith("ed") and len(t) > 5:
+        return t[:-2]
+    return t
+
+
+def stems(text: str) -> List[str]:
+    return [stem(t) for t in tokens(text)]
+
+
+# Words too common across topics to signal relevance on their own (weighted down in topic coverage).
+GENERIC = set(stems("""
+school schools day days people person student students study studies effect effects impact impacts use uses using
+time year years education research health new world life work role case cases way ways evidence analysis review
+approach approaches system systems level levels group groups factor factors issue issues question questions
+change changes development problem problems policy policies model models data result results public social
+child children young adult adults among across within between high low good bad better best essay argument
+position take should whether toward towards
+"""))
+
+
 class BM25:
     def __init__(self, docs: Sequence[str], k1: float = 1.5, b: float = 0.75):
-        self.docs_tokens = [tokens(d) for d in docs]
+        self.docs_tokens = [stems(d) for d in docs]
         self.k1, self.b = k1, b
         self.N = len(docs)
         self.avgdl = (sum(len(d) for d in self.docs_tokens) / self.N) if self.N else 0.0
@@ -127,7 +159,7 @@ class BM25:
         self.tf = [Counter(d) for d in self.docs_tokens]
 
     def score(self, query: str) -> List[float]:
-        q = tokens(query)
+        q = stems(query)
         scores = []
         for i, tf in enumerate(self.tf):
             dl = len(self.docs_tokens[i]) or 1

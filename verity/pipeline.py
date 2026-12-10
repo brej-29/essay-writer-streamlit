@@ -16,6 +16,7 @@ import time
 import traceback
 import uuid
 from dataclasses import dataclass, field, asdict
+from collections import Counter
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from verity import prompts
@@ -25,7 +26,7 @@ from verity.provenance import ProvenanceLog
 from verity.research.engine import ResearchEngine
 from verity.research.sources import Ledger, Source
 from verity.styles import EVIDENCE_RULES, mode as get_mode
-from verity.textutil import BM25, cited_ids, split_sentences, strip_citations, word_count
+from verity.textutil import BM25, cited_ids, dedupe_keep_order, split_sentences, strip_citations, word_count
 from verity.verify.claims import ClaimCheck, verify_essay
 
 STAGES = ["brief", "research", "outline", "draft", "verify", "repair", "edit", "final"]
@@ -212,16 +213,17 @@ class Pipeline:
         texts: List[str] = [f"# {title}"]
         all_passages = [(p.pid, p.text, s.sid) for s in self.ledger for p in s.passages]
         bm = BM25([t for _, t, _ in all_passages]) if all_passages else None
+        used: Counter = Counter()  # how often each source was already cited, so later sections reach for fresh evidence
         for i, sec in enumerate(sections):
-            ids = sorted({e for p in sec.get("points", []) if isinstance(p, dict) for e in p.get("evidence", [])},
-                         key=lambda x: int(x[1:]))
+            ids = sorted({e for p in sec.get("points", []) if isinstance(p, dict) for e in p.get("evidence", [])
+                          if self.ledger.get(e)}, key=lambda x: int(x[1:]))
             if bm is not None:
                 q = sec["heading"] + " " + sec.get("purpose", "") + " " + " ".join(
                     p.get("text", "") if isinstance(p, dict) else str(p) for p in sec.get("points", []))
-                for idx, sc in bm.top(q, 4):
-                    if sc > 0 and all_passages[idx][2] not in ids:
-                        ids.append(all_passages[idx][2])
-            ids = ids[:8]
+                ranked = [all_passages[idx][2] for idx, sc in bm.top(q, 40) if sc > 0]
+                extras = sorted(dedupe_keep_order([x for x in ranked if x not in ids]), key=lambda x: used[x])
+                ids += extras[:4]
+            ids = sorted(ids, key=lambda x: used[x])[:8]
             points = "\n".join(f"- {p.get('text', '')} {('(evidence: ' + ', '.join(p['evidence']) + ')') if p.get('evidence') else ''}"
                                if isinstance(p, dict) else f"- {p}" for p in sec.get("points", []))
             prev = ""
@@ -241,6 +243,7 @@ class Pipeline:
             if not buf.startswith("## "):
                 buf = f"## {sec['heading']}\n\n{buf}"
             texts.append(buf)
+            used.update(cited_ids(buf))
             self.emit("section_done", index=i, text=buf)
         draft = "\n\n".join(texts)
         drafts = [{"label": "First draft", "markdown": draft}]
