@@ -54,9 +54,19 @@ The reviewer said these worked well:
 | P2: comparison table clipped on mobile; disabled button looked enabled; pills cut off | Horizontal-scroll wrapper; muted dashed style for disabled buttons; pills wrap | 390 px smoke test |
 | P2: citation checker showed an unrelated "closest record" for not-found references | Closest record is hidden when title similarity is below 0.6 | Code review |
 
+## Follow-up round
+
+| Previously open | Now |
+|---|---|
+| Versions diff and authorship views were one flat block of text | The diff aligns paragraphs, keeps headings, word-diffs only changed paragraphs, collapses unchanged ones and shows counts. The authorship view keeps paragraphs and headings. |
+| No cancel button; the compose form stayed on screen during a run | A dedicated run view replaces the form, with a **Stop** button. The pipeline stops at its next checkpoint, and the form comes back with your settings intact. |
+| Research keys were shared by every session | Keys typed into the app stay in the session and reach the research backends through a context variable that follows the run into its worker threads. |
+| Relevance was lexical only | An optional relevance screen by the research model runs on top of the lexical ranking. It has guards: it is ignored if it rejects nearly everything, and it does nothing with the demo model. |
+| Verbatim quotes could score only "partly supported" | New quotation check: quoted words must appear in the cited source. A misquote is unsupported; a verbatim quote with a short attribution is supported. Benchmarked with 16 new cases. |
+| End-to-end quality with real models unmeasured | `bench/run_e2e_bench.py` runs the full pipeline on 8 topics with any provider. Its results appear as a leaderboard on the Why Verity page; only the demo row exists so far. |
+| Home page: tiny diagram text, quick links not clearly clickable, orphan feature card | Readable pipeline flow, card-style quick links, 3×2 feature grid |
+
 ## Still open
 
-- The **Versions diff** and **authorship** views still render one flat block of text instead of per-paragraph diffs with headings.
-- During a run, the compose form stays on screen and there is no cancel button.
-- Relevance is lexical. A borderline paper can still get in, for example "Home Market Effect" for a work-from-home topic.
-- End-to-end quality with real cloud or local LLMs has not been benchmarked. That was out of scope for this phase by design.
+- No real-model leaderboard rows yet: run `bench/run_e2e_bench.py` with your models to add them.
+- Lexical relevance can still admit a borderline paper when no LLM screen is available.

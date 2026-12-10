@@ -185,6 +185,17 @@ def annotated_text(text: str, annotations: List[Dict[str, Any]]) -> str:
     return '<div class="v-annot">' + "".join(out) + "</div>"
 
 
+def flow(steps: List[Tuple[str, str, str]], loop_index: Optional[int] = None) -> str:
+    """Horizontal pipeline of (icon, title, subtitle) cards; the loop step is highlighted."""
+    parts = []
+    for i, (icon, title, sub) in enumerate(steps):
+        if i:
+            parts.append('<div class="ar">→</div>')
+        parts.append(f'<div class="st{" loop" if i == loop_index else ""}"><div class="n">{icon} STEP {i + 1}</div>'
+                     f'<b>{E(title)}</b><span>{sub}</span></div>')
+    return '<div class="v-flow">' + "".join(parts) + "</div>"
+
+
 def _heading(par: str) -> Optional[Tuple[int, str]]:
     m = re.match(r"^(#{1,6})\s+(.*)$", par.strip())
     return (len(m.group(1)), m.group(2)) if m else None
