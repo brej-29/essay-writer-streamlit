@@ -162,6 +162,14 @@ h1,h2,h3{ letter-spacing:-.02em; }
 .v-diff{ background:#0f1328; border:1px solid var(--v-border); border-radius:16px; padding:20px 24px; line-height:1.85; font-size:.95rem; }
 .v-diff ins{ background:rgba(52,211,153,.22); text-decoration:none; border-radius:3px; }
 .v-diff del{ background:rgba(248,113,113,.22); color:#fca5a5; border-radius:3px; }
+.v-diff p, .v-auth p{ margin:0 0 .9em; }
+.v-diff p.same{ color:#8a90b0; }
+.v-diff p.chg{ border-left:3px solid #fbbf24; padding-left:12px; margin-left:-15px; }
+.v-diff p.add{ border-left:3px solid #34d399; padding-left:12px; margin-left:-15px; }
+.v-diff p.rm{ border-left:3px solid #f87171; padding-left:12px; margin-left:-15px; }
+.v-h{ font-family:'Fraunces',serif; font-weight:700; color:#e6e8f2; margin:1.1em 0 .45em; }
+.v-h1{ font-size:1.45rem; } .v-h2{ font-size:1.18rem; } .v-h3{ font-size:1.02rem; }
+.v-skip{ color:#6b7094; font-size:.8rem; text-align:center; border:1px dashed var(--v-border); border-radius:10px; padding:4px; margin:.4em 0 .9em; }
 
 /* ---------- comparison table ---------- */
 .v-table{ width:100%; border-collapse:separate; border-spacing:0; overflow:hidden; border-radius:18px; border:1px solid var(--v-border); font-size:.88rem; }

@@ -1,6 +1,7 @@
 import html
 import json
 import time
+from dataclasses import asdict
 
 import pandas as pd
 import streamlit as st
@@ -21,6 +22,9 @@ from verity.verify.claims import STATUS_META, verify_essay
 store = get_store()
 ss = st.session_state
 E = html.escape
+for _k in [k for k in list(ss.keys()) if k in ("topic", "mode_sel", "audience", "length", "depth", "dois", "extra", "polish",
+                                               "repairs", "rule", "voice_sel") or str(k).startswith(("backends_", "cstyle_"))]:
+    ss[_k] = ss[_k]  # re-assigning keeps the value even while the compose form is hidden
 
 EXAMPLES = {
     "🎓 Student": ("Argumentative essay: Should schools ban smartphones during the school day? Take a clear position.", "student"),
@@ -51,7 +55,8 @@ def compose() -> None:
                      label_visibility="collapsed")
 
     st.markdown("##### Who is it for?")
-    mode = st.segmented_control("Mode", list(MODES), key="mode_sel", default="student", required=True,
+    ss.setdefault("mode_sel", "student")
+    mode = st.segmented_control("Mode", list(MODES), key="mode_sel", required=True,
                                 format_func=lambda k: f"{MODES[k]['icon']}  {MODES[k]['label']}", label_visibility="collapsed",
                                 width="stretch")
     m = MODES[mode or "general"]
@@ -70,18 +75,22 @@ def compose() -> None:
             ss.audience = defaults[mode or "general"]
         st.text_input("Audience", key="audience")
     with c2:
-        st.select_slider("Length", options=list(LENGTHS), value="Standard (~1000 words)", key="length")
+        ss.setdefault("length", "Standard (~1000 words)")
+        st.select_slider("Length", options=list(LENGTHS), key="length")
     with c3:
-        st.selectbox("Citation style", CITATION_STYLES, index=CITATION_STYLES.index(m["citation_style"]), key=f"cstyle_{mode}")
+        ss.setdefault(f"cstyle_{mode}", m["citation_style"])
+        st.selectbox("Citation style", CITATION_STYLES, key=f"cstyle_{mode}")
 
     st.markdown("##### Research")
     rc1, rc2 = st.columns([1, 1.6])
     with rc1:
-        depth = st.segmented_control("Depth", list(RESEARCH_DEPTHS), default="quick", key="depth", required=True,
+        ss.setdefault("depth", "quick")
+        depth = st.segmented_control("Depth", list(RESEARCH_DEPTHS), key="depth", required=True,
                                      format_func=lambda k: RESEARCH_DEPTHS[k]["label"], width="stretch")
         st.caption(RESEARCH_DEPTHS[depth or "quick"]["desc"])
     with rc2:
-        st.pills("Search in", list(B.BACKENDS), selection_mode="multi", default=m["backends"], key=f"backends_{mode}",
+        ss.setdefault(f"backends_{mode}", list(m["backends"]))
+        st.pills("Search in", list(B.BACKENDS), selection_mode="multi", key=f"backends_{mode}",
                  format_func=lambda k: B.BACKENDS[k]["label"], disabled=(depth == "off"))
         st.caption("Scholarly sources are free and need no key. Web search (SearXNG/Tavily/Brave) is optional; configure it in Models.")
 
@@ -93,9 +102,11 @@ def compose() -> None:
     with st.expander("⚙️ Advanced", expanded=False):
         a1, a2, a3 = st.columns(3)
         with a1:
-            st.slider("Repair rounds", 0, 4, 2, key="repairs", help="How many verify → fix loops to run on failing sentences.")
+            ss.setdefault("repairs", 2)
+            st.slider("Repair rounds", 0, 4, key="repairs", help="How many verify → fix loops to run on failing sentences.")
         with a2:
-            st.toggle("Editorial polish (kept only if accuracy holds)", True, key="polish")
+            ss.setdefault("polish", True)
+            st.toggle("Editorial polish (kept only if accuracy holds)", key="polish")
         with a3:
             st.selectbox("Evidence strictness", ["mode default"] + list(EVIDENCE_RULES), key="rule")
         profiles = store.list_profiles()
@@ -108,7 +119,11 @@ def compose() -> None:
     go = st.button("✨  Research, write & verify", type="primary", width="stretch", disabled=not (ss.get("topic") or "").strip(),
                    shortcut="ctrl+enter")
     if go:
-        run_pipeline(mode or "general", depth or "quick")
+        # Build the config now (uploads are readable only while their widget is on screen), then rerun into a
+        # dedicated run view, so the compose form gets out of the way while the pipeline works.
+        cfg = build_config(mode or "general", depth or "quick")
+        ss.pending_run = asdict(cfg)
+        st.rerun()
 
 
 def _user_sources() -> list:
@@ -175,7 +190,7 @@ def _feed_text(ev: dict) -> str | None:
     return None
 
 
-def run_pipeline(mode: str, depth: str) -> None:
+def build_config(mode: str, depth: str) -> WriteConfig:
     rule = ss.get("rule")
     voice = None
     if ss.get("voice_sel") and ss.voice_sel != "(none)":
@@ -188,7 +203,26 @@ def run_pipeline(mode: str, depth: str) -> None:
                       polish=ss.get("polish", True), evidence_rule=None if rule in (None, "mode default") else rule,
                       voice_profile=voice, voice_profile_name=ss.get("voice_sel"), extra_instructions=ss.get("extra", ""),
                       user_sources=user_sources)
+    return cfg
+
+
+def _stop_run() -> None:
+    pipe = ss.get("_active_pipe")
+    if pipe is not None:
+        pipe.cancel()
+    ss.run_cancelled = True
+
+
+def run_view(cfg: WriteConfig) -> None:
+    m = MODES.get(cfg.mode, MODES["general"])
+    h1, h2 = st.columns([5, 1])
+    h1.html(f'<div class="v-card" style="padding:14px 18px"><div class="v-eyebrow">Working on</div>'
+            f'<div style="font-size:1.05rem;margin-top:4px">{E(cfg.topic[:220])}</div>'
+            + C.chips([(f"{m['icon']} {m['label']}", ""), (f"research: {cfg.research_depth}", "cyan"),
+                       (f"~{cfg.words} words", "gray"), (cfg.citation_style, "gray")]) + "</div>")
+    h2.button("⏹ Stop", on_click=_stop_run, width="stretch", help="Stops at the next checkpoint. Your settings are kept.")
     pipe = Pipeline(cfg, get_router())
+    ss._active_pipe = pipe
     state = {s: "pending" for s in STAGES}
     rows: list = []
     sections: dict = {}
@@ -228,16 +262,23 @@ def run_pipeline(mode: str, depth: str) -> None:
             sections[ev["index"]] = ev["text"]
             draft_ph.markdown("\n\n".join(sections[k] for k in sorted(sections)))
         if t == "error":
+            ss.pop("_active_pipe", None)
             st.error(f"**The run failed.** {ev['message']}")
             if "Demo" not in str(get_router().describe()):
                 st.info("Check the model connection in **Models** (Test connection), or switch to the Demo model.")
+            st.button("← Back to the editor", key="back_after_error")
             return
+        if t == "cancelled":
+            ss.pop("_active_pipe", None)
+            ss.run_cancelled = True
+            st.rerun()
         txt = _feed_text(ev)
         if txt:
             rows.append({"icon": ICONS.get(t, "•"), "text": txt, "ts": ev["ts"]})
             feed_ph.html(C.feed(rows))
         if t == "done":
             result = ev["result"]
+    ss.pop("_active_pipe", None)
     if result:
         result["activity"] = [{"icon": r["icon"], "text": r["text"], "ts": r["ts"]} for r in rows]
         store.save_run(result)
@@ -397,7 +438,12 @@ def render_result(r: dict) -> None:
             b_lab = c2.selectbox("To", labels, index=len(labels) - 1)
             da = next(d["markdown"] for d in drafts if d["label"] == a_lab)
             db = next(d["markdown"] for d in drafts if d["label"] == b_lab)
-            st.html(C.diff_html(da, db))
+            ds = C.diff_stats(da, db)
+            d1, d2 = st.columns([3, 1])
+            d1.html(C.chips([(f"{ds['changed']} paragraph(s) changed", "amber"), (f"{ds['added']} added", "green"),
+                             (f"{ds['removed']} removed", "pink"), (f"{ds['unchanged']} unchanged", "gray")]))
+            only = d2.toggle("Changed only", value=True, key="diff_changed_only")
+            st.html(C.diff_html(da, db, changed_only=only))
         else:
             st.info("Only one version: the first draft passed verification without repairs.")
         if r.get("fixes"):
@@ -477,10 +523,23 @@ def render_result(r: dict) -> None:
             st.html(C.feed(r.get("activity", []), limit=400))
 
 
-if ss.get("write_result"):
-    try:
-        render_result(ss.write_result)
-    except LLMError as e:
-        st.error(str(e))
+# Two slots. The compose form and results live in the first; a run draws in the second while the first is turned
+# into an empty element. Changing the element type forces Streamlit to drop the old form at once, instead of
+# leaving faded copies of it on screen for the whole (long) run.
+_main, _run = st.empty(), st.empty()
+if ss.get("pending_run") and not ss.get("write_result"):
+    _main.empty()
+    with _run.container():
+        run_view(WriteConfig(**ss.pop("pending_run")))
 else:
-    compose()
+    ss.pop("pending_run", None)
+    with _main.container():
+        if ss.get("write_result"):
+            try:
+                render_result(ss.write_result)
+            except LLMError as e:
+                st.error(str(e))
+        else:
+            if ss.pop("run_cancelled", False):
+                st.warning("Run stopped. Your settings are kept below: adjust and run again whenever you like.", icon="⏹")
+            compose()

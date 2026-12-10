@@ -182,3 +182,15 @@ def test_stemming_and_topic_coverage_ranking():
 def test_clean_authors_drops_roles():
     from verity.research.sources import clean_authors
     assert clean_authors(["Chris Stokel-Walker", "freelance journalist", "", "Jane Doe", "Jane Doe", "Editors"]) == ["Chris Stokel-Walker", "Jane Doe"]
+
+
+def test_pipeline_cancel_stops_run():
+    from verity.llm import ModelRouter, ProviderConfig
+    from verity.pipeline import Pipeline, WriteConfig
+    p = Pipeline(WriteConfig(topic="Tea and health", research_depth="off"), ModelRouter(configs={"writer": ProviderConfig()}))
+    types = []
+    for ev in p.stream():
+        types.append(ev["type"])
+        if ev["type"] == "token":
+            p.cancel()
+    assert types[-1] == "cancelled" and "done" not in types and not p.result

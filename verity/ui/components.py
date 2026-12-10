@@ -5,7 +5,7 @@ import html
 import re
 import time
 from difflib import SequenceMatcher
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from verity.textutil import CITE_RE, cited_ids, split_sentences
 from verity.verify.claims import STATUS_META
@@ -185,26 +185,106 @@ def annotated_text(text: str, annotations: List[Dict[str, Any]]) -> str:
     return '<div class="v-annot">' + "".join(out) + "</div>"
 
 
+def _heading(par: str) -> Optional[Tuple[int, str]]:
+    m = re.match(r"^(#{1,6})\s+(.*)$", par.strip())
+    return (len(m.group(1)), m.group(2)) if m else None
+
+
+def _block(par_html: str, raw: str, cls: str = "") -> str:
+    h = _heading(raw)
+    if h:
+        return f'<div class="v-h v-h{min(h[0], 3)} {cls}">{par_html.lstrip("#").strip()}</div>'
+    return f'<p class="{cls}">{par_html}</p>'
+
+
 def authorship_html(spans: List[Dict[str, Any]], human_pct: float) -> str:
     meter = (f'<div class="v-meter"><div class="h" style="width:{human_pct}%"></div><div class="a" style="width:{100 - human_pct}%"></div></div>'
              f'<div class="v-legend" style="margin-top:8px"><span><i style="background:#34d399"></i>Written by you ({human_pct}%)</span>'
              f'<span><i style="background:#8b5cf6"></i>From AI output ({round(100 - human_pct, 1)}%)</span></div>')
-    body = " ".join(f'<span class="{s["who"]}">{E(s["text"])}</span>' for s in spans[:4000])
-    return meter + f'<div class="v-auth">{body}</div>'
+    paras: Dict[int, List[Dict[str, Any]]] = {}
+    for sp in spans[:4000]:
+        paras.setdefault(int(sp.get("para", 0)), []).append(sp)
+    blocks = []
+    for _, sps in sorted(paras.items()):
+        raw = " ".join(x["text"] for x in sps)
+        h = _heading(raw)
+        if h:  # headings are structure, not prose: show them plainly
+            blocks.append(f'<div class="v-h v-h{min(h[0], 3)}">{E(h[1])}</div>')
+            continue
+        blocks.append("<p>" + " ".join(f'<span class="{x["who"]}">{E(x["text"])}</span>' for x in sps) + "</p>")
+    return meter + f'<div class="v-auth">{"".join(blocks)}</div>'
 
 
-def diff_html(a: str, b: str) -> str:
+def _paragraphs(text: str) -> List[str]:
+    return [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
+
+
+def _word_diff(a: str, b: str) -> str:
     wa, wb = a.split(), b.split()
-    sm = SequenceMatcher(None, wa, wb, autojunk=False)
     out = []
-    for op, i1, i2, j1, j2 in sm.get_opcodes():
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, wa, wb, autojunk=False).get_opcodes():
         if op == "equal":
             out.append(E(" ".join(wa[i1:i2])))
         if op in ("delete", "replace"):
             out.append(f"<del>{E(' '.join(wa[i1:i2]))}</del>")
         if op in ("insert", "replace"):
             out.append(f"<ins>{E(' '.join(wb[j1:j2]))}</ins>")
-    return '<div class="v-diff">' + " ".join(out) + "</div>"
+    return " ".join(out)
+
+
+def diff_stats(a: str, b: str) -> Dict[str, int]:
+    pa, pb = _paragraphs(a), _paragraphs(b)
+    st = {"changed": 0, "added": 0, "removed": 0, "unchanged": 0}
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, pa, pb, autojunk=False).get_opcodes():
+        if op == "equal":
+            st["unchanged"] += i2 - i1
+        elif op == "delete":
+            st["removed"] += i2 - i1
+        elif op == "insert":
+            st["added"] += j2 - j1
+        else:
+            k = min(i2 - i1, j2 - j1)
+            st["changed"] += k
+            st["removed"] += (i2 - i1) - k
+            st["added"] += (j2 - j1) - k
+    return st
+
+
+def diff_html(a: str, b: str, changed_only: bool = False) -> str:
+    """Paragraph-aligned diff: unchanged paragraphs render plainly (or collapse), changed ones get a word diff,
+    headings stay headings. Short texts with no paragraph breaks fall back to a single word diff."""
+    pa, pb = _paragraphs(a), _paragraphs(b)
+    if len(pa) <= 1 and len(pb) <= 1:
+        return f'<div class="v-diff"><p>{_word_diff(a, b)}</p></div>'
+    out: List[str] = []
+    skipped = 0
+
+    def flush():
+        nonlocal skipped
+        if skipped:
+            out.append(f'<div class="v-skip">⋯ {skipped} unchanged paragraph{"s" if skipped > 1 else ""}</div>')
+            skipped = 0
+
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, pa, pb, autojunk=False).get_opcodes():
+        if op == "equal":
+            for par in pa[i1:i2]:
+                if changed_only and not _heading(par):
+                    skipped += 1
+                    continue
+                flush()
+                out.append(_block(E(par), par, "same"))
+            continue
+        flush()
+        olds, news = pa[i1:i2], pb[j1:j2]
+        k = min(len(olds), len(news)) if op == "replace" else 0
+        for x, y in zip(olds[:k], news[:k]):
+            out.append(_block(_word_diff(x, y), y, "chg"))
+        for x in olds[k:]:
+            out.append(_block(f"<del>{E(x)}</del>", x, "rm"))
+        for y in news[k:]:
+            out.append(_block(f"<ins>{E(y)}</ins>", y, "add"))
+    flush()
+    return '<div class="v-diff">' + "".join(out) + "</div>"
 
 
 # ------------------------------------------------------------------------------ ECharts specs

@@ -34,6 +34,10 @@ STAGE_LABELS = {"brief": "Brief", "research": "Research", "outline": "Outline", 
                 "verify": "Verify", "repair": "Repair", "edit": "Edit", "final": "Final"}
 
 
+class RunCancelled(Exception):
+    """Raised inside the worker thread when the user stops a run."""
+
+
 @dataclass
 class WriteConfig:
     topic: str
@@ -88,9 +92,20 @@ class Pipeline:
         self.on_event = on_event
         self.result: Dict[str, Any] = {}
         self.fixes: List[Dict[str, Any]] = []
+        self._cancel = threading.Event()
+
+    def cancel(self) -> None:
+        """Ask the run to stop at its next checkpoint (any emitted event, i.e. between tokens, sources, claims)."""
+        self._cancel.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancel.is_set()
 
     # ------------------------------------------------------------------ events
     def emit(self, type_: str, **data: Any) -> None:
+        if self._cancel.is_set() and type_ not in ("cancelled", "error", "done"):
+            raise RunCancelled()
         ev = {"type": type_, "ts": time.time(), **data}
         self._q.put(ev)
         if self.on_event:
@@ -123,6 +138,8 @@ class Pipeline:
         try:
             self.result = self._run()
             self.emit("done", result=self.result)
+        except RunCancelled:
+            self.emit("cancelled", message="Run cancelled.")
         except LLMError as e:
             self.emit("error", message=str(e))
         except Exception as e:  # noqa: BLE001

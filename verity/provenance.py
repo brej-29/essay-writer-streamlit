@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field, asdict
 from difflib import SequenceMatcher
@@ -70,7 +71,12 @@ def verify_chain(events: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def authorship(final_text: str, ai_versions: List[str]) -> Dict[str, Any]:
     """Word-level attribution: which words in the final text also appear, in sequence, in any AI version."""
-    words = final_text.split()
+    words: List[str] = []
+    para: List[int] = []  # paragraph index of each word, so the UI can keep headings and paragraphs
+    for pi, block in enumerate(p for p in re.split(r"\n\s*\n", final_text or "") if p.strip()):
+        for w in block.split():
+            words.append(w)
+            para.append(pi)
     if not words:
         return {"total_words": 0, "ai_words": 0, "human_words": 0, "human_pct": 0.0, "spans": []}
     ai_mask = [False] * len(words)
@@ -81,11 +87,12 @@ def authorship(final_text: str, ai_versions: List[str]) -> Dict[str, Any]:
                 for k in range(blk.a, blk.a + blk.size):
                     ai_mask[k] = True
     spans, cur, start = [], None, 0
-    for i, m in enumerate(ai_mask + [None]):
-        if m != cur:
+    keys = list(zip(ai_mask, para)) + [(None, -1)]
+    for i, k in enumerate(keys):
+        if k != cur:
             if cur is not None:
-                spans.append({"who": "ai" if cur else "human", "text": " ".join(words[start:i])})
-            cur, start = m, i
+                spans.append({"who": "ai" if cur[0] else "human", "text": " ".join(words[start:i]), "para": cur[1]})
+            cur, start = k, i
     ai_words = sum(ai_mask)
     return {"total_words": len(words), "ai_words": ai_words, "human_words": len(words) - ai_words,
             "human_pct": round(100 * (len(words) - ai_words) / len(words), 1), "spans": spans}
