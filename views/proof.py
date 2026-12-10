@@ -94,6 +94,47 @@ if st.button("▶ Re-run claim benchmark"):
     claim_main(out_dir=LIVE)
     st.rerun()
 
+# ----------------------------------------------------------------------------- end-to-end leaderboard
+st.html('<div class="v-section-title">Benchmark 3: how faithfully does each model write?</div>'
+        '<div class="v-muted">The whole pipeline on the same 8 topics (two per writing mode). The first-draft columns show what '
+        'the model writes on its own; the final columns show what is left after Verity verifies and repairs. Lower bad-claim '
+        'rates and fewer fabricated citations are better.</div>')
+_e2e = {}
+for d, live in ((BENCH, False), (LIVE, True)):
+    for f in sorted(d.glob("results_e2e_*.json")) if d.exists() else []:
+        try:
+            data = json.loads(f.read_text())
+            data["_live"] = live
+            _e2e[data.get("label", f.stem)] = data
+        except Exception:
+            continue
+if _e2e:
+    rows = []
+    for lab, d in _e2e.items():
+        sm = d.get("summary", {})
+        rows.append({"Writer": d.get("writer", lab) + (" (offline stand-in)" if lab.startswith("demo") else ""),
+                     "Verifier": d.get("verifier", ""), "Research": d.get("research"),
+                     "Runs": f"{sm.get('runs_ok')}/{sm.get('runs')}",
+                     "Trust: first draft": sm.get("first_draft_trust"), "Trust: final": sm.get("final_trust"),
+                     "Bad claims: first": f"{(sm.get('bad_claim_rate_first') or 0) * 100:.1f}%",
+                     "Bad claims: final": f"{(sm.get('bad_claim_rate_final') or 0) * 100:.1f}%",
+                     "Fabricated cites": f"{sm.get('fabricated_citations_first')} → {sm.get('fabricated_citations_final')}",
+                     "Avg time (s)": sm.get("avg_seconds"), "Source": "live" if d.get("_live") else "committed",
+                     "Date": d.get("date")})
+    st.dataframe(pd.DataFrame(rows).sort_values("Trust: first draft", ascending=False), hide_index=True, width="stretch")
+    st.caption("The demo row is an extractive stand-in that plants two errors per essay, so its 'first draft' numbers "
+               "only show that the verifier catches and repairs them. Real-model rows are added as they are run.")
+else:
+    st.info("No end-to-end results yet.")
+with st.expander("Add your model to the leaderboard"):
+    st.markdown("Run the same benchmark with any provider. Results land in `bench/results_e2e_<provider>-<model>.json` "
+                "and show up here.")
+    st.code("python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b\n"
+            "python bench/run_e2e_bench.py --provider lmstudio --model qwen2.5-7b-instruct\n"
+            "python bench/run_e2e_bench.py --provider openai --model gpt-4o-mini\n"
+            "python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b --verifier-provider openai --verifier-model gpt-4o-mini",
+            language="bash")
+
 # ----------------------------------------------------------------------------- playground
 st.html('<div class="v-section-title">Try to fool it</div><div class="v-muted">Edit the claim. Change a number, flip a word, cite the '
         'wrong source. The verdict updates using the same engine that checks every essay.</div>')

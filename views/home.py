@@ -20,13 +20,13 @@ st.html(C.hero(
 st.space("medium")
 c1, c2, c3, c4 = st.columns(4)
 with c1:
-    st.page_link("views/write.py", label="Start writing", icon=":material/edit_note:", use_container_width=True)
+    st.page_link("views/write.py", label="Start writing", icon=":material/edit_note:", width="stretch")
 with c2:
-    st.page_link("views/coach.py", label="Get coached", icon=":material/school:", use_container_width=True)
+    st.page_link("views/coach.py", label="Get coached", icon=":material/school:", width="stretch")
 with c3:
-    st.page_link("views/verify.py", label="Check a reference list", icon=":material/fact_check:", use_container_width=True)
+    st.page_link("views/verify.py", label="Check a reference list", icon=":material/fact_check:", width="stretch")
 with c4:
-    st.page_link("views/models.py", label="Connect a model", icon=":material/memory:", use_container_width=True)
+    st.page_link("views/models.py", label="Connect a model", icon=":material/memory:", width="stretch")
 
 st.space("small")
 st.html(C.kpis([
@@ -41,9 +41,9 @@ st.html(C.kpis([
 st.html('<div class="v-section-title">How Verity is different</div><div class="v-muted">General chatbots generate. '
         'Verity generates <b>and then proves it</b>, or tells you exactly where it can\'t.</div>')
 st.space("small")
-st.html('<div class="v-grid">' + "".join([
+st.html('<div class="v-grid3">' + "".join([
     C.feature_card("📚", "Real sources only", "Retrieves from 250M+ scholarly records (OpenAlex, Crossref, arXiv) plus your own PDFs. "
-                   "The writer can only cite IDs from that ledger: an invented reference is caught every time."),
+                   "The writer may cite only IDs from that ledger, so a citation to anything outside it is flagged as fabricated."),
     C.feature_card("🛡️", "Every claim checked", "Each sentence is matched to the passage it cites. Numbers are cross-checked; a "
                    "judge model (ideally a different one) labels it supported, partial, unsupported or contradicted."),
     C.feature_card("🔧", "Fixes, not just flags", "Failing sentences are rewritten, hedged or removed using only the evidence, then "
@@ -57,15 +57,13 @@ st.html('<div class="v-grid">' + "".join([
 ]) + "</div>")
 
 st.html('<div class="v-section-title">The pipeline</div>')
-st.mermaid_chart("""
-flowchart LR
-  A[Brief] --> B[Deep research<br/>OpenAlex · Crossref · arXiv · your PDFs]
-  B --> C[Evidence ledger<br/>quotes verified in source]
-  C --> D[Outline]
-  D --> E[Streamed draft<br/>cites ledger IDs only]
-  E --> F{Verify every claim}
-  F -- failing sentences --> G[Targeted repair] --> F
-  F -- clean --> H[Editorial pass<br/>reverted if accuracy drops]
-  H --> I[Final + bibliography<br/>trust report + provenance]
-""")
+st.html(C.flow([
+    ("🗺️", "Brief", "Thesis, audience and key questions for the chosen mode"),
+    ("🔭", "Research", "OpenAlex · Crossref · arXiv · your PDFs, ranked for relevance"),
+    ("📒", "Evidence ledger", "Numbered sources; quotes verified in the source text"),
+    ("✍️", "Draft", "Streamed section by section; may cite ledger IDs only"),
+    ("🛡️", "Verify ⇄ repair", "Every claim checked; only failing sentences are rewritten, then re-checked"),
+    ("🧾", "Final", "Bibliography in your style, trust report and provenance log"),
+], loop_index=4))
+
 st.caption(f"Current writer model: {cfg.label()} · change it in Models.")

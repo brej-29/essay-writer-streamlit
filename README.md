@@ -76,6 +76,7 @@ The in-app **Why Verity** page has the full comparison, the caveats, and a "try 
 | ![Home](docs/screenshots/home.jpg) | ![Live run](docs/screenshots/write_running.jpg) |
 | ![Trust report](docs/screenshots/trust_report.jpg) | ![Versions and repairs](docs/screenshots/versions.jpg) |
 | ![Coach](docs/screenshots/coach.jpg) | ![Why Verity](docs/screenshots/proof.jpg) |
+| ![Model leaderboard](docs/screenshots/leaderboard.jpg) | ![Essay result](docs/screenshots/write_result.jpg) |
 
 ## Quick start
 
@@ -139,7 +140,19 @@ python bench/run_claim_bench.py
 python -m pytest -q
 ```
 
-There are 30 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
+**End-to-end, any model.** `bench/run_e2e_bench.py` runs the whole pipeline on 8 fixed topics (two per mode). It records first-draft and final trust, the bad-claim rate, fabricated citations, time and tokens, and its results feed the leaderboard on the Why Verity page:
+
+```bash
+python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b
+```
+
+```bash
+python bench/run_e2e_bench.py --provider openai --model gpt-4o-mini --research off
+```
+
+Only the demo row exists so far: it shows the verifier taking the demo's planted errors from a 16.8% bad-claim rate to 0%, with trust going from 82.8 to 100. Real-model rows appear as soon as you run them.
+
+There are 31 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
 
 ### What we don't claim (limitations)
 

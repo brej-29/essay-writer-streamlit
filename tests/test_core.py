@@ -232,3 +232,9 @@ def test_quote_check_verbatim_and_misquote():
     ok, q = quote_check("As Serra notes, “the active recall of information from memory is a rarely effective strategy” [S1].", src)
     assert ok is False and "rarely" in q
     assert quote_check("No quotation here [S1].", src) is None
+
+
+def test_e2e_bench_runs_offline(tmp_path):
+    from bench.run_e2e_bench import main
+    out = main(["--provider", "demo", "--research", "off", "--limit", "2", "--out-dir", str(tmp_path)])
+    assert out["summary"]["runs_ok"] == 2 and (tmp_path / "results_e2e_demo-verity-demo.json").exists()
