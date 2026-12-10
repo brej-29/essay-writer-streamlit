@@ -12,7 +12,7 @@ import re
 from typing import Any, Dict, List
 
 from verity.styles import mode as get_mode
-from verity.textutil import split_sentences, tokens
+from verity.textutil import STOPWORDS, split_sentences, tokens
 
 PLANTED_STAT = "Some estimates suggest that 87% of researchers now consider this question settled"
 PLANTED_UNCITED = "Interest in this topic has grown by roughly 40 percent since 2015."
@@ -104,13 +104,16 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
         h = sec.get("heading", "Section")
         ids = [x for x in ctx.get("ids", []) if lg and lg.get(x)][:3]
         out = [f"## {h}", ""]
-        t = _short_topic(topic, 10).lower()
+        t = _short_topic(topic, 10)
+        is_q = bool(re.match(r"(?i)(should|do|does|did|is|are|can|could|will|would|how|why|what|when|which|who)\b", t))
+        subject = f"the question \u201c{t}?\u201d" if is_q else t.lower()
+        ref = "this question" if is_q else t.lower()
         if i == 0:
-            out.append(f"Debates about {t} often move faster than the facts behind them. This piece separates what is "
+            out.append(f"Debates about {subject} often move faster than the facts behind them. This piece separates what is "
                        f"established from what is merely assumed.")
             out.append(PLANTED_UNCITED)
         elif i == n - 1:
-            out.append(f"Taken together, the sources reviewed here point to a picture that is more nuanced than popular accounts of {t} suggest.")
+            out.append(f"Taken together, the sources reviewed here point to a picture that is more nuanced than popular accounts of {ref} suggest.")
         else:
             out.append(f"This part of the argument turns to {h.lower()}.")
         for k, sid in enumerate(ids):
@@ -119,8 +122,10 @@ def demo_respond(purpose: str, system: str, user: str, ctx: Dict[str, Any]) -> s
             raw = re.sub(r"^\s*(abstract|background|introduction|objectives?|purpose|aims?|context|methods?)\s*[:.\-]\s*", "", raw, flags=re.I)
             fact = " ".join(_first_sentence(raw).rstrip(". ").split()[:40])
             who = s.short_cite().split(",")[0]
-            lead = [f"As {who} note,", f"{who} observe that", f"In the words of {who},"][k % 3]
-            out.append(f"{lead} \u201c{fact[0].lower() + fact[1:] if fact[1:2].islower() else fact}\u201d [{sid}].")
+            plural = "&" in who or "et al" in who
+            lead = [f"As {who} {'note' if plural else 'notes'},", f"{who} {'observe' if plural else 'observes'} that",
+                    f"In the words of {who},"][k % 3]
+            out.append(f"{lead} \u201c{fact[0].lower() + fact[1:] if fact.split()[0].lower() in STOPWORDS else fact}\u201d [{sid}].")
         if i == 1 and ids:
             out.append(f"{PLANTED_STAT} [{ids[0]}].")
         if i == n - 1:

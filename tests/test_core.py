@@ -146,3 +146,21 @@ def test_llm_param_fallback_is_model_agnostic():
     llm = LLM(ProviderConfig(provider="demo"))
     assert llm.ping()["ok"]
     assert llm.list_models() == ["verity-demo"]
+
+
+def test_stemming_and_topic_coverage_ranking():
+    from verity.research.engine import ResearchEngine, core_topic
+    from verity.research.sources import Source
+    from verity.textutil import stem
+    assert stem("smartphones") == stem("smartphone") and stem("studies") == "study"
+    assert core_topic("Argumentative essay: Should schools ban smartphones? Take a position.") == "Should schools ban smartphones?"
+    eng = ResearchEngine(llm=None, backends=[], depth="quick", emit=lambda *a, **k: None)
+    off = Source(title="Beyond the Community: Jewish Day School Education in Britain", text="This chapter examines Jewish day schools in Britain " * 5)
+    on = Source(title="Smartphone bans in schools: effects on learning", text="We study a school smartphone ban and its effect on pupils " * 5)
+    ranked = eng._rank([off, on], "should schools ban smartphones during the school day", core_topic("Should schools ban smartphones during the school day?"))
+    assert ranked[0] is on and off.coverage < 0.45 <= on.coverage
+
+
+def test_clean_authors_drops_roles():
+    from verity.research.sources import clean_authors
+    assert clean_authors(["Chris Stokel-Walker", "freelance journalist", "", "Jane Doe", "Jane Doe", "Editors"]) == ["Chris Stokel-Walker", "Jane Doe"]
