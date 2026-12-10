@@ -1,0 +1,148 @@
+"""Offline tests for the deterministic core (no network, no model)."""
+import json
+
+import pytest
+
+from verity.citations import final_markdown, render_citations
+from verity.coach.stylometry import lint, metrics, target_fit
+from verity.jsonutil import extract_json
+from verity.llm import LLM, ModelRouter, ProviderConfig
+from verity.pipeline import Pipeline, WriteConfig
+from verity.provenance import ProvenanceLog, authorship, verify_chain
+from verity.research.sources import Ledger, Source
+from verity.textutil import cited_ids, numbers_in, split_sentences
+from verity.verify.claims import polarity_conflict, verify_essay
+from verity.verify.references import parse_reference, split_references
+
+PASSAGE = ("Students who took practice tests recalled 61% of the material after one week, compared with 40% "
+           "for students who restudied the text.")
+
+
+@pytest.fixture()
+def ledger():
+    lg = Ledger()
+    lg.add(Source(title="Retrieval practice study", text=PASSAGE, authors=["Henry Roediger", "Jeffrey Karpicke"], year=2006,
+                  venue="Psychological Science", doi="10.1111/j.1467-9280.2006.01693.x", kind="journal-article",
+                  registry_verified=True))
+    lg.add(Source(title="Unrelated", text="Coral reefs lost half their cover during marine heatwaves.", year=2018))
+    lg.build_passages()
+    return lg
+
+
+# ----------------------------------------------------------------------------- text utils
+def test_split_sentences_keeps_citations_and_abbreviations():
+    s = split_sentences("Smith et al. found a rise of 12% [S1]. However, e.g. this varies. A new point.")
+    assert s[0].endswith("[S1].")
+    assert len(s) == 3
+
+
+def test_cited_ids_and_numbers():
+    assert cited_ids("x [S1, S3] y [S2]") == ["S1", "S3", "S2"]
+    assert "61%" in numbers_in("recalled 61% of material [S12]")
+    assert "12" not in numbers_in("as shown [S12]")
+
+
+def test_extract_json_tolerant():
+    assert extract_json('Sure! ```json\n{"a": 1,}\n```') == {"a": 1}
+    assert extract_json("<think>hmm</think> [1, 2]") == [1, 2]
+    assert extract_json("no json here") is None
+
+
+# ----------------------------------------------------------------------------- verification
+@pytest.mark.parametrize("sentence,expected", [
+    ("Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S1].", "supported"),
+    ("Students who took practice tests recalled 75% of the material after one week, versus 40% for those who restudied [S1].", "partial"),
+    ("Students who took practice tests recalled 61% of the material after one week, versus 40% for those who restudied [S2].", "unsupported"),
+    ("Students who took practice tests recalled 61% of the material after one week [S9].", "fabricated_citation"),
+    ("A recent study found that 61% of students remember more after testing.", "needs_citation"),
+    ("Students who took practice tests recalled 40% of the material after one week, versus 61% for those who restudied [S1].", "contradicted"),
+])
+def test_claim_statuses(ledger, sentence, expected):
+    rep = verify_essay(f"## T\n\n{sentence}", ledger, judge=None)
+    assert rep.claims[0].status == expected, rep.claims[0].rationale
+
+
+def test_opinion_not_penalised(ledger):
+    rep = verify_essay("## T\n\nThis matters because it changes how we teach.", ledger, judge=None)
+    assert rep.claims[0].status == "opinion"
+    assert rep.score == 100.0
+
+
+def test_polarity_conflict():
+    assert polarity_conflict("Scores were lower in the group", "Scores were higher in the group")
+    assert polarity_conflict("Scores were higher in the group", "Scores were higher in the group") is None
+
+
+# ----------------------------------------------------------------------------- citations
+def test_render_apa_and_ieee(ledger):
+    md = "Testing helps memory [S1]. Another [S1, S2]."
+    apa, order = render_citations(md, ledger, "APA")
+    assert "(Roediger & Karpicke, 2006)" in apa and order == ["S1", "S2"]
+    ieee, _ = render_citations(md, ledger, "IEEE")
+    assert "[1]" in ieee and "[1, 2]" in ieee
+    full, _ = final_markdown(md, ledger, "MLA")
+    assert "## Works Cited" in full
+
+
+# ----------------------------------------------------------------------------- provenance
+def test_provenance_chain_and_tamper_detection():
+    log = ProvenanceLog()
+    log.add("human", "brief", "topic")
+    log.add("ai", "draft", "the quick brown fox jumps over the lazy dog")
+    log.add("human", "edit", "the quick brown fox naps")
+    d = log.to_dict()
+    assert verify_chain(d["events"])["valid"]
+    d["events"][1]["detail"]["model"] = "tampered"
+    assert not verify_chain(d["events"])["valid"]
+
+
+def test_authorship_attribution():
+    a = authorship("the quick brown fox wrote this entirely new ending today", ["the quick brown fox jumps over"])
+    assert a["ai_words"] == 4 and a["human_words"] == 6
+
+
+# ----------------------------------------------------------------------------- references
+def test_reference_parsing():
+    txt = ("References\n\nLeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521, 436-444. "
+           "https://doi.org/10.1038/nature14539\n\nHe, K. (2016). Deep residual learning for image recognition. 2016 IEEE CVPR, 770-778.")
+    refs = [parse_reference(r) for r in split_references(txt)]
+    assert len(refs) == 2
+    assert refs[0].doi == "10.1038/nature14539" and refs[0].year == 2015 and refs[0].title == "Deep learning"
+    assert refs[1].title == "Deep residual learning for image recognition"
+
+
+# ----------------------------------------------------------------------------- coach
+def test_metrics_and_lint():
+    text = "In today's society, it is very important to note that the essay was written by me. " * 3
+    m = metrics(text)
+    assert m["sentences"] == 3 and m["passive_pct"] > 0
+    kinds = {i["type"] for i in lint(text)}
+    assert "style" in kinds
+    fit = target_fit(m, {"avg_sentence_len": (15, 24)})
+    assert fit["avg_sentence_len"]["status"] in ("on_target", "low", "high")
+
+
+# ----------------------------------------------------------------------------- end-to-end (offline)
+def test_pipeline_end_to_end_offline_catches_planted_errors():
+    def fake_search(q, n):
+        return [Source(title=f"Study on {q}", text=PASSAGE + " The effect held across age groups and subjects.",
+                       authors=["A. Author"], year=2020, kind="journal-article", registry_verified=True, doi=f"10.1/{abs(hash(q)) % 999}")]
+    router = ModelRouter(configs={"writer": ProviderConfig()})
+    cfg = WriteConfig(topic="Does retrieval practice improve learning?", mode="student", research_depth="quick",
+                      backends=["fake"], words=600)
+    pipe = Pipeline(cfg, router, search_fns={"fake": fake_search})
+    res = pipe.run_sync()
+    hist = res["verification_history"]
+    first = hist[0]["counts"]
+    assert first["needs_citation"] + first["unsupported"] + first["partial"] >= 2  # planted errors detected
+    assert res["verification"]["score"] >= hist[0]["score"]
+    assert res["verification"]["counts"]["fabricated_citation"] == 0
+    assert verify_chain(res["provenance"]["events"])["valid"]
+    assert res["rendered_markdown"].count("## References") == 1
+    json.dumps(res, default=str)  # serialisable for storage
+
+
+def test_llm_param_fallback_is_model_agnostic():
+    llm = LLM(ProviderConfig(provider="demo"))
+    assert llm.ping()["ok"]
+    assert llm.list_models() == ["verity-demo"]
