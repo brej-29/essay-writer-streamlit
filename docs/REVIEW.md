@@ -68,5 +68,5 @@ The reviewer said these worked well:
 
 ## Still open
 
-- No real-model leaderboard rows yet: run `bench/run_e2e_bench.py` with your models to add them.
+- Real-model leaderboard rows are single-topic smoke runs only; run `bench/run_e2e_bench.py` without `--limit` to fill in the full 8 topics.
 - Lexical relevance can still admit a borderline paper when no LLM screen is available.

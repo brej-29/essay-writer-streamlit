@@ -123,7 +123,7 @@ if _e2e:
                      "Date": d.get("date")})
     st.dataframe(pd.DataFrame(rows).sort_values("Trust: first draft", ascending=False), hide_index=True, width="stretch")
     st.caption("The demo row is an extractive stand-in that plants two errors per essay, so its 'first draft' numbers "
-               "only show that the verifier catches and repairs them. Real-model rows are added as they are run.")
+               "only show that the verifier catches and repairs them. Real-model rows so far are single-topic smoke runs (see the Runs column, 350-word target, quick research), not the full 8-topic benchmark, so read them as a sanity check rather than a ranking.")
 else:
     st.info("No end-to-end results yet.")
 with st.expander("Add your model to the leaderboard"):

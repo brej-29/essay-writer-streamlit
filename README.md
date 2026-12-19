@@ -160,7 +160,7 @@ There are 31 tests. One of them runs the full pipeline against a fake **OpenAI-c
 - Evidence is mostly **abstract-level** for scholarly APIs unless you upload full texts or fetch pages.
 - The one held-out miss: an **arXiv-only preprint with no DOI** was reported *not found* (a false alarm, not a missed fake).
 - Lexical checks can miss paraphrased contradictions. The LLM judge covers more, but it is only as good as the model you plug in.
-- End-to-end quality with real cloud or local LLMs has **not been benchmarked yet**. This release is the harness. Model evaluations are next.
+- End-to-end quality with real models has only been smoke-tested: one topic each for a hosted free model (via OmniRoute), `qwen2.5:7b` and `llama3.2:3b` on Ollama (see the leaderboard on the Why Verity page). The full 8-topic benchmark has not been run. A small 3B model ignored the citation format entirely and scored 0, so use a 7B+ writer.
 - Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
 - Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session.

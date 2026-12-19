@@ -1,0 +1,59 @@
+{
+  "benchmark": "end-to-end writing faithfulness",
+  "label": "ollama-qwen2.5-7b",
+  "date": "2026-12-19 10:33",
+  "writer": "Ollama \u00b7 qwen2.5:7b",
+  "verifier": "Ollama \u00b7 qwen2.5:7b",
+  "research": "quick",
+  "words": 350,
+  "summary": {
+    "runs_ok": 1,
+    "runs": 1,
+    "first_draft_trust": 19.7,
+    "final_trust": 56.3,
+    "fabricated_citations_first": 0,
+    "fabricated_citations_final": 0,
+    "bad_claim_rate_first": 0.571,
+    "bad_claim_rate_final": 0.286,
+    "avg_seconds": 251.6,
+    "avg_words": 702
+  },
+  "rows": [
+    {
+      "topic": "Should schools ban smartphones during the school day?",
+      "mode": "student",
+      "seconds": 251.6,
+      "first": {
+        "score": 19.7,
+        "grade": "F",
+        "claims": 7,
+        "supported": 2,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 2,
+        "contradicted": 2,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 56.3,
+        "grade": "D",
+        "claims": 7,
+        "supported": 4,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 1,
+        "needs_citation": 0
+      },
+      "sources": 2,
+      "cited": 2,
+      "words": 702,
+      "repairs": 1,
+      "llm_calls": 17,
+      "failed_calls": 0,
+      "input_tokens": 16382,
+      "output_tokens": 3479
+    }
+  ],
+  "note": ""
+}

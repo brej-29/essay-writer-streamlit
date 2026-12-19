@@ -1,0 +1,59 @@
+{
+  "benchmark": "end-to-end writing faithfulness",
+  "label": "omniroute-q-free-normal",
+  "date": "2026-12-19 10:15",
+  "writer": "OpenAI \u00b7 free-normal",
+  "verifier": "OpenAI \u00b7 free-normal",
+  "research": "quick",
+  "words": 350,
+  "summary": {
+    "runs_ok": 1,
+    "runs": 1,
+    "first_draft_trust": 70.0,
+    "final_trust": 80.0,
+    "fabricated_citations_first": 0,
+    "fabricated_citations_final": 0,
+    "bad_claim_rate_first": 0.1,
+    "bad_claim_rate_final": 0.2,
+    "avg_seconds": 766.3,
+    "avg_words": 374
+  },
+  "rows": [
+    {
+      "topic": "Should schools ban smartphones during the school day?",
+      "mode": "student",
+      "seconds": 766.3,
+      "first": {
+        "score": 70.0,
+        "grade": "C",
+        "claims": 10,
+        "supported": 5,
+        "partial": 4,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 80.0,
+        "grade": "B",
+        "claims": 10,
+        "supported": 8,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 2,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 3,
+      "cited": 3,
+      "words": 374,
+      "repairs": 5,
+      "llm_calls": 20,
+      "failed_calls": 0,
+      "input_tokens": 17275,
+      "output_tokens": 18624
+    }
+  ],
+  "note": ""
+}
