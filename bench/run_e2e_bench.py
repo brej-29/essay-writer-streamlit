@@ -18,6 +18,7 @@ Add --research off to measure writing without live search (faster, no network), 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 import sys
@@ -54,6 +55,8 @@ def _counts(v: dict) -> dict:
 def run(args) -> dict:
     writer = ProviderConfig(provider=args.provider, model=args.model or "", base_url=args.base_url,
                             temperature=args.temperature, max_tokens=args.max_tokens, timeout=args.timeout)
+    if args.api_key_env:
+        writer.api_key = os.environ.get(args.api_key_env)
     if args.provider == "demo":
         writer.model = writer.model or "verity-demo"
     configs = {"writer": writer}
@@ -121,6 +124,7 @@ def main(argv=None) -> dict:
     ap.add_argument("--provider", default="demo", help="demo, ollama, lmstudio, openai, anthropic, gemini, openrouter, groq, custom, ...")
     ap.add_argument("--model", default="")
     ap.add_argument("--base-url", default=None)
+    ap.add_argument("--api-key-env", default=None, help="name of an environment variable holding the key to send to --base-url")
     ap.add_argument("--verifier-provider", default=None, help="optional separate judge model")
     ap.add_argument("--verifier-model", default=None)
     ap.add_argument("--verifier-base-url", default=None)
