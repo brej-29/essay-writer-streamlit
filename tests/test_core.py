@@ -259,3 +259,46 @@ def test_edit_must_not_trade_a_broken_claim_for_a_higher_score():
     assert not not_worse(rep(80.0, supported=8, unsupported=2), before)  # seen with a real model
     assert not_worse(rep(80.0, supported=7, partial=2, unsupported=1), before)
     assert not not_worse(rep(60.0, supported=5, partial=5), before)
+
+
+def _mangle(v, how):
+    """Shapes real models return instead of what the prompt asked for."""
+    if how == "wrapped":
+        return [v]
+    if how == "prose":
+        return "nonsense"
+    if not isinstance(v, dict):
+        return v
+    f = {"null": lambda x: None, "scalar": lambda x: "plain text", "object": lambda x: {"a": "b"},
+         "strings": lambda x: ["a b c"] if isinstance(x, list) else x,
+         "objects": lambda x: [{"question": "why does it work"}] if isinstance(x, list) else x}[how]
+    return {k: f(x) for k, x in v.items()}
+
+
+@pytest.mark.parametrize("how", ["wrapped", "prose", "null", "scalar", "object", "strings", "objects"])
+def test_malformed_model_json_never_aborts_a_run(how, monkeypatch):
+    from verity.coach.coach import analyze, practice, style_profile
+    monkeypatch.setattr("verity.llm.time.sleep", lambda s: None)  # skip the demo model's typing effect
+    real = LLM._complete_json
+    target = {}
+    monkeypatch.setattr(LLM, "_complete_json", lambda self, *a, purpose="", **k: (
+        _mangle(real(self, *a, purpose=purpose, **k), how) if purpose == target["p"] else real(self, *a, purpose=purpose, **k)))
+
+    def search(q, n):
+        return [Source(title=f"Retrieval practice and learning {i} {q}", text=PASSAGE * 2, authors=["A. Author"], year=2020,
+                       kind="journal-article", registry_verified=True, doi=f"10.1/{i}{len(q)}") for i in range(4)]
+    for p in ("brief", "research:plan", "research:screen", "research:notes", "research:gaps", "outline",
+              "verify:claims", "repair", "critique"):
+        target["p"] = p
+        errors = []
+        cfg = WriteConfig(topic="Does retrieval practice improve learning?", mode="student", research_depth="deep",
+                          backends=["fake"], words=350)
+        res = Pipeline(cfg, ModelRouter(configs={"writer": ProviderConfig()}), search_fns={"fake": search},
+                       on_event=lambda e: errors.append(e.get("trace") or e["message"]) if e["type"] == "error" else None).run_sync()
+        assert res and not errors, (p, errors)
+    llm, text = LLM(ProviderConfig()), "Homework helps some students learn. However, results in primary school are mixed and often small. " * 4
+    for p, run in (("coach:analyze", lambda: analyze(text, "", "student", llm, [])),
+                   ("coach:practice", lambda: practice("student", "", [], llm)),
+                   ("coach:profile", lambda: style_profile([text], llm))):
+        target["p"] = p
+        assert isinstance(run(), dict)

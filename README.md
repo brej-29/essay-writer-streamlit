@@ -112,7 +112,7 @@ Open **⚙️ Models**, pick a preset, choose a model, press **Test connection**
 
 Keys are kept in memory by default. "Remember keys" stores them in `~/.verity/keys.json` with mode 600. Runs, coaching sessions and profiles go in `~/.verity/verity.db` (override the location with `VERITY_HOME`).
 
-The LLM layer handles common provider quirks itself. For example, it retries without `temperature`, `max_tokens` or `response_format` when a model rejects them. It also extracts JSON from fenced blocks and `<think>` blocks. A smaller, cheaper model can serve as verifier while a stronger one writes.
+The LLM layer handles common provider quirks itself. For example, it retries without `temperature`, `max_tokens` or `response_format` when a model rejects them. It also extracts JSON from fenced blocks and `<think>` blocks, coerces odd-shaped JSON to what each step expects, and retries an empty reply once with more room before reporting it (reasoning models can spend their whole output limit thinking). A smaller, cheaper model can serve as verifier while a stronger one writes.
 
 ## Evidence: benchmarks you can re-run
 
@@ -150,9 +150,20 @@ python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b
 python bench/run_e2e_bench.py --provider openai --model gpt-4o-mini --research off
 ```
 
-Only the demo row exists so far: it shows the verifier taking the demo's planted errors from a 16.8% bad-claim rate to 0%, with trust going from 82.8 to 100. Real-model rows appear as soon as you run them.
+| Writer (also its own judge) | Topics | Trust: first draft → final | Bad claims: first → final | Fabricated citations | Avg time |
+|---|---|---|---|---|---|
+| Demo stand-in (plants two errors per essay) | 8/8 | 82.8 → 100 | 16.8% → 0% | 0 | 2 s |
+| `qwen2.5:7b`, Ollama, 6 GB laptop GPU | 8/8 | 53.7 → 63.7 | 42.1% → 35.1% | 0 | 231 s |
+| `llama3.2:3b`, Ollama, same GPU | 8/8 | 18.4 → 24.5 | 79.8% → 77.4% | 0 | 111 s |
+| OmniRoute free router, asked for Groq `qwen3.8-27b` | 7/8 | 48.1 → 82.1 | 28.3% → 7.9% | 0 | 590 s |
 
-There are 31 tests. One of them runs the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks), the same protocol that Ollama, LM Studio and vLLM use.
+How to read it:
+
+- Real-model runs used `--research quick --words 350 --repairs 1`; the demo used the defaults. It is one run per model, so treat gaps as indicative.
+- The OmniRoute row is **not a Qwen result**. Groq's free quota ran out and the router answered about 63% of calls with Nemotron models. One topic failed, and one found no sources, so it has no trust score and is left out of the trust average. The bench now records which model answered (`served_models`).
+- Repair helps most when the writer is capable. A 3B model often ignores the citation format, so use 7B or larger, ideally with a stronger model as verifier.
+
+There are 41 tests. They include the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks, empty replies), the same protocol that Ollama, LM Studio and vLLM use, and runs where each step in turn gets malformed JSON from the model.
 
 ### What we don't claim (limitations)
 
@@ -160,7 +171,8 @@ There are 31 tests. One of them runs the full pipeline against a fake **OpenAI-c
 - Evidence is mostly **abstract-level** for scholarly APIs unless you upload full texts or fetch pages.
 - The one held-out miss: an **arXiv-only preprint with no DOI** was reported *not found* (a false alarm, not a missed fake).
 - Lexical checks can miss paraphrased contradictions. The LLM judge covers more, but it is only as good as the model you plug in.
-- End-to-end quality with real models has only been smoke-tested: one topic each for a hosted free model (via OmniRoute), `qwen2.5:7b` and `llama3.2:3b` on Ollama (see the leaderboard on the Why Verity page). The full 8-topic benchmark has not been run. A small 3B model ignored the citation format entirely and scored 0, so use a 7B+ writer.
+- End-to-end results are one run of 8 topics per model, with each model judging its own writing. A trust score from a weak judge is a weak signal: pair a small writer with a stronger verifier.
+- Free routers may silently answer with a different model than you asked for. Check **Run details** (`served_model`) if results look odd.
 - Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
 - Verity is built for **local, single-user** use. "Remember keys on this machine" and the SearXNG URL are stored per machine, not per user, and a user-typed SearXNG URL is fetched by the server. Do not expose it to untrusted users without adding authentication and an allowlist for those two settings. Environment keys are never sent to a base URL that differs from the provider's own.

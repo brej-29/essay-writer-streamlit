@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Dict, Iterator, List, Optional
 
 from verity import prompts
 from verity.coach.stylometry import lint, metrics, target_fit
+from verity.jsonutil import conform
 from verity.llm import LLM
 from verity.styles import mode as get_mode
 from verity.textutil import fuzzy_find
@@ -26,18 +28,17 @@ def analyze(text: str, goal: str, mode_key: str, llm: LLM, focus: List[str],
         prompts.COACH_ANALYZE.format(goal=goal or "(not stated)", focus=", ".join(focus) or "all",
                                      metrics=json.dumps(met), targets=json.dumps(m["targets"]), aspiration=asp,
                                      text=text[:16000], rubric=", ".join(m["rubric"])),
-        purpose="coach:analyze", default={}, temperature=0.3,
-        ctx={"text": text, "metrics": met, "fit": fit, "mode": mode_key, "goal": goal, "lint": lint(text)}) or {}
-    if not isinstance(fb, dict):
-        fb = {}
+        purpose="coach:analyze", temperature=0.3,
+        shape={"summary": str, "voice_description": str, "strengths": [dict], "issues": [dict], "rubric": [dict],
+               "priorities": [str], "exercises": [dict]},
+        ctx={"text": text, "metrics": met, "fit": fit, "mode": mode_key, "goal": goal, "lint": lint(text)})
     # anchor model quotes to exact spans; drop anything that is not really in the text
     anchored: List[Dict[str, Any]] = []
     dropped = 0
     for kind in ("strengths", "issues"):
         keep = []
-        for it in fb.get(kind, []) or []:
-            if not isinstance(it, dict):
-                continue
+        for it in fb.get(kind, []):
+            it = conform(it, {k: str for k in ("quote", "why", "type", "severity", "explanation", "suggestion")})
             s, e, r = fuzzy_find(str(it.get("quote", "")), text)
             if r >= 0.8:
                 it.update({"start": s, "end": e, "anchored": True})
@@ -56,8 +57,14 @@ def analyze(text: str, goal: str, mode_key: str, llm: LLM, focus: List[str],
                     uniq.append(it)
             keep = uniq
         fb[kind] = keep
-    rubric = [r for r in fb.get("rubric", []) or [] if isinstance(r, dict)]
-    overall = round(sum(float(r.get("score", 0) or 0) for r in rubric) / len(rubric), 1) if rubric else None
+    fb["exercises"] = [conform(x, {"title": str, "instructions": str, "minutes": str}) for x in fb.get("exercises", [])]
+    fb["demo_rewrite"] = conform(fb.get("demo_rewrite"), {"original": str, "rewrite": str, "what_changed": str})
+    rubric = fb.get("rubric", [])
+    for r in rubric:  # "8/10", "8" and 8 all mean 8; anything else counts as 0
+        m_score = re.match(r"\s*(\d+(?:\.\d+)?)", str(r.get("score")))
+        r["name"] = str(r.get("name") or "Criterion")
+        r["score"] = min(10.0, float(m_score.group(1))) if m_score else 0
+    overall = round(sum(r["score"] for r in rubric) / len(rubric), 1) if rubric else None
     overall_kind = "overall / 10"
     if overall is None and fit:  # no rubric judgement (e.g. demo coach): report measured style fit, labelled as such
         overall = round(10 * sum(f["fit"] for f in fit.values()) / len(fit), 1)
@@ -89,9 +96,8 @@ def style_profile(samples: List[str], llm: LLM) -> Dict[str, Any]:
     met = metrics(text)
     vp = llm.complete_json("You are a stylistics expert.",
                            prompts.STYLE_PROFILE.format(metrics=json.dumps(met), text=text[:14000]),
-                           purpose="coach:profile", default={}, ctx={"text": text, "metrics": met}) or {}
-    if not isinstance(vp, dict):
-        vp = {}
+                           purpose="coach:profile", ctx={"text": text, "metrics": met},
+                           shape={"voice_summary": str, "rhythm": str, "signature_moves": [str], "do": [str], "dont": [str]})
     vp["metrics"] = met
     return vp
 
@@ -101,8 +107,9 @@ def practice(mode_key: str, goal: str, priorities: List[str], llm: LLM) -> Dict[
     return llm.complete_json("You design writing exercises.",
                              prompts.PRACTICE.format(mode_label=m["label"], goal=goal or "write better",
                                                      priorities="; ".join(priorities) or "general clarity"),
-                             purpose="coach:practice", default={}, temperature=0.8,
-                             ctx={"mode": mode_key, "goal": goal, "priorities": priorities}) or {}
+                             purpose="coach:practice", temperature=0.8,
+                             shape={"title": str, "prompt": str, "constraints": [str], "focus": str},
+                             ctx={"mode": mode_key, "goal": goal, "priorities": priorities})
 
 
 def chat(history: List[Dict[str, str]], text: str, analysis: Optional[Dict[str, Any]], mode_key: str,

@@ -133,9 +133,9 @@ class ResearchEngine:
             data = self.llm.complete_json(
                 "You are a careful research assistant.",
                 prompts.EVIDENCE_NOTES.format(questions="; ".join(questions[:6]), evidence=ledger.evidence_block(batch)),
-                purpose="research:notes", default={"notes": []},
+                purpose="research:notes", shape={"notes": [dict]},
                 ctx={"ledger": ledger, "sids": batch})
-            for n in (data or {}).get("notes", []) if isinstance(data, dict) else []:
+            for n in data.get("notes", []):
                 src = ledger.get(str(n.get("sid", "")))
                 if not src or not n.get("quote"):
                     continue
@@ -160,9 +160,9 @@ class ResearchEngine:
         plan = self.llm.complete_json(
             "You are a research librarian.",
             prompts.RESEARCH_PLAN.format(brief=json.dumps(brief)[:3000], n_sources=len(ledger), n_queries=self.cfg["queries"]),
-            purpose="research:plan", default={}, ctx={"brief": brief, "topic": topic})
-        sub_q = (plan or {}).get("sub_questions") or brief.get("key_questions", [])
-        queries = dedupe_keep_order((plan or {}).get("queries") or [])[: self.cfg["queries"]] or \
+            purpose="research:plan", shape={"sub_questions": [str], "queries": [str]}, ctx={"brief": brief, "topic": topic})
+        sub_q = plan.get("sub_questions") or brief.get("key_questions", [])
+        queries = dedupe_keep_order(plan.get("queries") or [])[: self.cfg["queries"]] or \
             _fallback_queries(brief, topic, self.cfg["queries"])
         self.emit("research_plan", sub_questions=sub_q, queries=queries)
         focus = " ".join([topic, brief.get("thesis", "")] + list(sub_q))
@@ -214,7 +214,7 @@ class ResearchEngine:
                         questions="; ".join(sub_q),
                         notes="\n".join(f"- [{n['sid']}] {n.get('finding', '')}" for n in notes[-30:]) or "(none)",
                         n_queries=self.cfg["queries"]),
-                    purpose="research:gaps", default={}, ctx={"brief": brief, "topic": topic, "round": r})
-                queries = dedupe_keep_order((gap or {}).get("queries") or [])[: self.cfg["queries"]]
-                self.emit("research_gaps", gaps=(gap or {}).get("gaps", []), queries=queries)
+                    purpose="research:gaps", shape={"gaps": [str], "queries": [str]}, ctx={"brief": brief, "topic": topic, "round": r})
+                queries = dedupe_keep_order(gap.get("queries") or [])[: self.cfg["queries"]]
+                self.emit("research_gaps", gaps=gap.get("gaps", []), queries=queries)
         return {"sub_questions": sub_q, "queries": used, "notes": notes, "stats": self.stats}

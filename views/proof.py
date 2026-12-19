@@ -112,7 +112,8 @@ if _e2e:
     rows = []
     for lab, d in _e2e.items():
         sm = d.get("summary", {})
-        rows.append({"Writer": d.get("writer", lab) + (" (offline stand-in)" if lab.startswith("demo") else ""),
+        rows.append({"Writer": d.get("writer", lab) + (" (offline stand-in)" if lab.startswith("demo") else
+                                                           " (router, mixed models)" if len(sm.get("served_models") or {}) > 1 else ""),
                      "Topics": f"{sm.get('runs_ok')}/{sm.get('runs')}", "Words asked": d.get("words"),
                      "Trust: first draft": sm.get("first_draft_trust"), "Trust: final": sm.get("final_trust"),
                      "Bad claims: first": f"{(sm.get('bad_claim_rate_first') or 0) * 100:.1f}%",
@@ -125,7 +126,9 @@ if _e2e:
                      "Date": d.get("date")})
     st.dataframe(pd.DataFrame(rows).sort_values("Trust: first draft", ascending=False), hide_index=True, width="stretch")
     st.caption("The demo row is an extractive stand-in that plants two errors per essay, so its 'first draft' numbers "
-               "only show that the verifier catches and repairs them. Real-model rows so far are single-topic smoke runs (see the Runs column, 350-word target, quick research), not the full 8-topic benchmark, so read them as a sanity check rather than a ranking.")
+               "only show that the verifier catches and repairs them. Real-model rows use a 350-word target and one repair round (demo: 700 words, two rounds), and each model "
+               "judged its own writing. 'Router, mixed models' means the endpoint swapped in other models mid-run: see 'Answered by'. "
+               "One run of 8 topics per row: treat gaps between models as indicative.")
 else:
     st.info("No end-to-end results yet.")
 with st.expander("Add your model to the leaderboard"):

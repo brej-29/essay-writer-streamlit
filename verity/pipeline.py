@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from verity import prompts
 from verity.citations import final_markdown
+from verity.jsonutil import conform
 from verity.llm import EmptyResponse, LLMError, ModelRouter
 from verity.provenance import ProvenanceLog
 from verity.research.backends import using_env
@@ -189,9 +190,7 @@ class Pipeline:
             "You are a senior editor.",
             prompts.BRIEF.format(mode_label=m["label"], voice=m["voice"], audience=cfg.audience, words=cfg.words)
             + f"\n\nTopic / assignment:\n{cfg.topic}\n{('Extra instructions: ' + cfg.extra_instructions) if cfg.extra_instructions else ''}",
-            purpose="brief", default={}, ctx={"topic": cfg.topic, "mode": cfg.mode}) or {}
-        if not isinstance(brief, dict):
-            brief = {}
+            purpose="brief", shape={"title": str, "thesis": str, "key_questions": [str]}, ctx={"topic": cfg.topic, "mode": cfg.mode})
         brief.setdefault("title", cfg.topic[:80])
         brief.setdefault("thesis", cfg.topic)
         brief.setdefault("key_questions", [cfg.topic])
@@ -215,22 +214,27 @@ class Pipeline:
         # 3. outline -------------------------------------------------------------
         self._stage("outline", "start")
         n_sec = _n_sections(cfg.words)
-        source_list = "\n".join(f"[{s.sid}] {s.title} ({s.year or 'n.d.'}) — {(s.notes[0]['finding'] if s.notes else s.text[:200])}"
+        source_list = "\n".join(f"[{s.sid}] {s.title} ({s.year or 'n.d.'}) — {(s.notes[0].get('finding') or s.notes[0]['quote'] if s.notes else s.text[:200])}"
                                 for s in self.ledger) or "(no sources: write argument and analysis only, no citations)"
         outline = writer.complete_json(
             "You are a structural editor.",
             prompts.OUTLINE.format(mode_label=m["label"], voice=m["voice"], structure=m["structure"],
                                    brief=json.dumps(brief)[:3000], words=cfg.words, n_sections=n_sec,
                                    source_list=source_list),
-            purpose="outline", default={}, ctx={**self._ledger_ctx(), "brief": brief, "n_sections": n_sec}) or {}
-        sections = [s for s in (outline.get("sections") or []) if isinstance(s, dict) and s.get("heading")]
+            purpose="outline", shape={"title": str, "thesis": str, "sections": [dict]},
+            ctx={**self._ledger_ctx(), "brief": brief, "n_sections": n_sec})
+        sections = [conform(s, {"heading": str, "purpose": str}) for s in outline.get("sections", [])]
+        sections = [s for s in sections if s.get("heading")]
         if not sections:
             sections = [{"heading": h, "purpose": "", "points": []} for h in ("Introduction", "Discussion", "Conclusion")]
         valid = set(self.ledger.ids())
         for s in sections:
-            for p in s.get("points", []) or []:
+            pts = s.get("points")
+            s["points"] = [conform(p, {"text": str, "evidence": [str]}) if isinstance(p, dict) else str(p)
+                           for p in (pts if isinstance(pts, list) else [])]
+            for p in s["points"]:
                 if isinstance(p, dict):
-                    p["evidence"] = [e for e in (p.get("evidence") or []) if e in valid]
+                    p["evidence"] = [e for e in p.get("evidence", []) if e in valid]
             s.setdefault("words", max(80, cfg.words // max(1, len(sections))))
         outline["sections"] = sections
         title = outline.get("title") or brief["title"]
@@ -324,13 +328,13 @@ class Pipeline:
             "You are a demanding editor.",
             prompts.CRITIQUE.format(mode_label=m["label"], rubric=", ".join(m["rubric"]), voice=m["voice"],
                                     draft=strip_citations(current)[:14000]),
-            purpose="critique", default={}, ctx={**self._ledger_ctx(), "draft": current, "rubric": m["rubric"]}) or {}
+            purpose="critique", shape={"criteria": [dict], "strengths": [str], "top_fixes": [dict]},
+            ctx={**self._ledger_ctx(), "draft": current, "rubric": m["rubric"]})
         polished_kept = None
         if cfg.polish and critique.get("top_fixes"):
             notes_by_sec: Dict[str, List[str]] = {}
             for f in critique.get("top_fixes", [])[:6]:
-                if isinstance(f, dict):
-                    notes_by_sec.setdefault(str(f.get("section", "global")).lower(), []).append(str(f.get("fix", "")))
+                notes_by_sec.setdefault(str(f.get("section", "global")).lower(), []).append(str(f.get("fix", "")))
             parts = _split_sections(current)
             new_parts = [parts[0]]
             for part in parts[1:]:
@@ -398,11 +402,11 @@ class Pipeline:
             lookup[c.cid] = c
         data = writer.complete_json("You are a careful fact-correcting editor.",
                                     prompts.REPAIR.format(voice=self.mode["voice"], items="\n".join(items)),
-                                    purpose="repair", default={"fixes": []},
+                                    purpose="repair", shape={"fixes": [dict]},
                                     ctx={**self._ledger_ctx(), "flagged": [c.to_dict() for c in flagged[:14]]})
         changed: set = set()
         valid = set(self.ledger.ids())
-        for fx in (data or {}).get("fixes", []) if isinstance(data, dict) else []:
+        for fx in data.get("fixes", []):
             c = lookup.get(str(fx.get("id")))
             if not c or c.sentence not in text:
                 continue

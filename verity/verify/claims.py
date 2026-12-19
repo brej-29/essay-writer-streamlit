@@ -274,9 +274,9 @@ def verify_essay(markdown: str, ledger: Ledger, judge: Optional[LLM], evidence_r
             try:
                 data = judge.complete_json("You are a meticulous fact-checker.",
                                            prompts.VERIFY_CLAIMS.format(claims="\n".join(block)),
-                                           purpose="verify:claims", default={"results": []},
+                                           purpose="verify:claims", shape={"results": [dict]},
                                            ctx={"claims": [c.to_dict() for c in batch]})
-                for r in (data or {}).get("results", []) if isinstance(data, dict) else []:
+                for r in data.get("results", []):
                     results[str(r.get("id"))] = r
             except Exception as e:  # noqa: BLE001
                 emit("warn", message=f"Judge model failed, using lexical verification: {str(e)[:120]}")

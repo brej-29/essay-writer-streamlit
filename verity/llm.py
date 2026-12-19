@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass, field, asdict
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
-from verity.jsonutil import extract_json
+from verity.jsonutil import conform, extract_json
 
 # --------------------------------------------------------------------------------------
 # Provider presets
@@ -208,8 +208,15 @@ class LLM:
 
     def complete_json(self, system: str, user: str, *, purpose: str = "", default: Any = None,
                       ctx: Optional[dict] = None, temperature: Optional[float] = 0.1,
-                      max_tokens: Optional[int] = None) -> Any:
-        """Ask for JSON; parse tolerantly; one repair attempt; fall back to `default`."""
+                      max_tokens: Optional[int] = None, shape: Optional[dict] = None) -> Any:
+        """Ask for JSON; parse tolerantly; one repair attempt; fall back to `default`. With `shape` the result is
+        always a dict whose declared keys have the declared types (see jsonutil.conform)."""
+        data = self._complete_json(system, user, purpose=purpose, default=default, ctx=ctx,
+                                   temperature=temperature, max_tokens=max_tokens)
+        return data if shape is None else conform(data, shape)
+
+    def _complete_json(self, system: str, user: str, *, purpose: str, default: Any, ctx: Optional[dict],
+                       temperature: Optional[float], max_tokens: Optional[int]) -> Any:
         sys_json = system + "\n\nRespond with valid JSON only. No prose, no markdown fences."
         try:
             raw = self.complete(sys_json, user, purpose=purpose, json_mode=True, ctx=ctx,

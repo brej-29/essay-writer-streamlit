@@ -4,6 +4,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+from verity.jsonutil import conform
 from verity.research import backends as B
 from verity.research.backends import file_to_text
 from verity.ui import components as C
@@ -53,9 +54,11 @@ if go:
     if use_llm or not refs:
         from verity import prompts
         data = get_router().get("research").complete_json("You parse bibliographies.", prompts.REF_PARSE.format(text=ss.ref_text[:12000]),
-                                                           purpose="refs:parse", default={"references": []})
-        llm_refs = [ParsedRef(raw=x.get("raw", ""), title=x.get("title", ""), authors=x.get("authors", []) or [],
-                              year=x.get("year"), doi=x.get("doi")) for x in (data or {}).get("references", []) if isinstance(x, dict)]
+                                                           purpose="refs:parse", shape={"references": [dict]})
+        rows = [conform(x, {"raw": str, "title": str, "authors": [str], "year": str, "doi": str}) for x in data.get("references", [])]
+        llm_refs = [ParsedRef(raw=x.get("raw", ""), title=x.get("title", ""), authors=x.get("authors", []),
+                              year=int(x["year"][:4]) if x.get("year", "")[:4].isdigit() else None, doi=x.get("doi"))
+                    for x in rows if x.get("title")]
         if llm_refs:
             refs = llm_refs
     if not refs:

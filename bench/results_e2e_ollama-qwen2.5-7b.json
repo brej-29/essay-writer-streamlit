@@ -1,58 +1,551 @@
 {
   "benchmark": "end-to-end writing faithfulness",
   "label": "ollama-qwen2.5-7b",
-  "date": "2026-12-19 10:33",
+  "date": "2026-12-19 13:48",
   "writer": "Ollama \u00b7 qwen2.5:7b",
   "verifier": "Ollama \u00b7 qwen2.5:7b",
   "research": "quick",
   "words": 350,
   "summary": {
-    "runs_ok": 1,
-    "runs": 1,
-    "first_draft_trust": 19.7,
-    "final_trust": 56.3,
+    "served_models": {
+      "qwen2.5:7b": 142
+    },
+    "failed_calls": 0,
+    "runs_ok": 8,
+    "runs": 8,
+    "first_draft_trust": 53.7,
+    "final_trust": 63.7,
     "fabricated_citations_first": 0,
     "fabricated_citations_final": 0,
-    "bad_claim_rate_first": 0.571,
-    "bad_claim_rate_final": 0.286,
-    "avg_seconds": 251.6,
-    "avg_words": 702
+    "bad_claim_rate_first": 0.421,
+    "bad_claim_rate_final": 0.351,
+    "avg_seconds": 231.3,
+    "avg_words": 712
   },
   "rows": [
     {
       "topic": "Should schools ban smartphones during the school day?",
       "mode": "student",
-      "seconds": 251.6,
+      "seconds": 305.4,
       "first": {
-        "score": 19.7,
+        "score": 30.0,
         "grade": "F",
-        "claims": 7,
-        "supported": 2,
-        "partial": 1,
+        "claims": 25,
+        "supported": 6,
+        "partial": 3,
         "fabricated_citation": 0,
-        "unsupported": 2,
-        "contradicted": 2,
-        "needs_citation": 0
+        "unsupported": 3,
+        "contradicted": 0,
+        "needs_citation": 13
       },
       "final": {
-        "score": 56.3,
-        "grade": "D",
-        "claims": 7,
-        "supported": 4,
-        "partial": 1,
+        "score": 31.2,
+        "grade": "F",
+        "claims": 24,
+        "supported": 6,
+        "partial": 3,
         "fabricated_citation": 0,
-        "unsupported": 1,
-        "contradicted": 1,
-        "needs_citation": 0
+        "unsupported": 3,
+        "contradicted": 0,
+        "needs_citation": 12
+      },
+      "sources": 4,
+      "cited": 4,
+      "words": 1250,
+      "repairs": 1,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 30.0,
+          "grade": "F",
+          "claims": 25,
+          "supported": 6,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 3,
+          "contradicted": 0,
+          "needs_citation": 13
+        },
+        {
+          "stage": "Repair 1",
+          "score": 30.0,
+          "grade": "F",
+          "claims": 25,
+          "supported": 6,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 3,
+          "contradicted": 0,
+          "needs_citation": 13
+        },
+        {
+          "stage": "Edited",
+          "score": 31.2,
+          "grade": "F",
+          "claims": 24,
+          "supported": 6,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 3,
+          "contradicted": 0,
+          "needs_citation": 12
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 19
+      },
+      "llm_calls": 19,
+      "failed_calls": 0,
+      "input_tokens": 21469,
+      "output_tokens": 4238
+    },
+    {
+      "topic": "Does homework improve academic achievement in primary school?",
+      "mode": "student",
+      "seconds": 197.1,
+      "first": {
+        "score": 38.5,
+        "grade": "F",
+        "claims": 13,
+        "supported": 5,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 2,
+        "contradicted": 0,
+        "needs_citation": 6
+      },
+      "final": {
+        "score": 38.5,
+        "grade": "F",
+        "claims": 13,
+        "supported": 5,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 2,
+        "contradicted": 0,
+        "needs_citation": 6
       },
       "sources": 2,
       "cited": 2,
-      "words": 702,
-      "repairs": 1,
-      "llm_calls": 17,
+      "words": 682,
+      "repairs": 0,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 38.5,
+          "grade": "F",
+          "claims": 13,
+          "supported": 5,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 2,
+          "contradicted": 0,
+          "needs_citation": 6
+        },
+        {
+          "stage": "Edited",
+          "score": 38.5,
+          "grade": "F",
+          "claims": 13,
+          "supported": 5,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 2,
+          "contradicted": 0,
+          "needs_citation": 6
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 16
+      },
+      "llm_calls": 16,
       "failed_calls": 0,
-      "input_tokens": 16382,
-      "output_tokens": 3479
+      "input_tokens": 13726,
+      "output_tokens": 2984
+    },
+    {
+      "topic": "What does the evidence say about retrieval practice for long-term learning?",
+      "mode": "academic",
+      "seconds": 176.5,
+      "first": {
+        "score": 22.2,
+        "grade": "F",
+        "claims": 9,
+        "supported": 2,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 7
+      },
+      "final": {
+        "score": 22.2,
+        "grade": "F",
+        "claims": 9,
+        "supported": 2,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 7
+      },
+      "sources": 5,
+      "cited": 3,
+      "words": 418,
+      "repairs": 7,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 22.2,
+          "grade": "F",
+          "claims": 9,
+          "supported": 2,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 7
+        },
+        {
+          "stage": "Repair 1",
+          "score": 22.2,
+          "grade": "F",
+          "claims": 9,
+          "supported": 2,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 7
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 13
+      },
+      "llm_calls": 13,
+      "failed_calls": 0,
+      "input_tokens": 10493,
+      "output_tokens": 2610
+    },
+    {
+      "topic": "How effective are carbon taxes at reducing emissions?",
+      "mode": "academic",
+      "seconds": 264.1,
+      "first": {
+        "score": 73.1,
+        "grade": "C",
+        "claims": 13,
+        "supported": 9,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 3
+      },
+      "final": {
+        "score": 83.7,
+        "grade": "B",
+        "claims": 12,
+        "supported": 11,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 1,
+        "needs_citation": 0
+      },
+      "sources": 7,
+      "cited": 7,
+      "words": 474,
+      "repairs": 4,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 73.1,
+          "grade": "C",
+          "claims": 13,
+          "supported": 9,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 3
+        },
+        {
+          "stage": "Repair 1",
+          "score": 83.7,
+          "grade": "B",
+          "claims": 12,
+          "supported": 11,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 1,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 20
+      },
+      "llm_calls": 20,
+      "failed_calls": 0,
+      "input_tokens": 22168,
+      "output_tokens": 4821
+    },
+    {
+      "topic": "Is intermittent fasting better for weight loss than calorie restriction?",
+      "mode": "blog",
+      "seconds": 252.6,
+      "first": {
+        "score": 55.0,
+        "grade": "D",
+        "claims": 10,
+        "supported": 4,
+        "partial": 3,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 0,
+        "needs_citation": 2
+      },
+      "final": {
+        "score": 92.9,
+        "grade": "A",
+        "claims": 7,
+        "supported": 6,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 5,
+      "cited": 4,
+      "words": 561,
+      "repairs": 6,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 55.0,
+          "grade": "D",
+          "claims": 10,
+          "supported": 4,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 1,
+          "contradicted": 0,
+          "needs_citation": 2
+        },
+        {
+          "stage": "Repair 1",
+          "score": 92.9,
+          "grade": "A",
+          "claims": 7,
+          "supported": 6,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 20
+      },
+      "llm_calls": 20,
+      "failed_calls": 0,
+      "input_tokens": 21136,
+      "output_tokens": 4531
+    },
+    {
+      "topic": "Does working from home hurt productivity?",
+      "mode": "blog",
+      "seconds": 203.6,
+      "first": {
+        "score": 44.4,
+        "grade": "F",
+        "claims": 18,
+        "supported": 8,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 5,
+        "contradicted": 0,
+        "needs_citation": 5
+      },
+      "final": {
+        "score": 50.0,
+        "grade": "D",
+        "claims": 17,
+        "supported": 8,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 4,
+        "contradicted": 0,
+        "needs_citation": 4
+      },
+      "sources": 6,
+      "cited": 6,
+      "words": 1057,
+      "repairs": 4,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 44.4,
+          "grade": "F",
+          "claims": 18,
+          "supported": 8,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 5,
+          "contradicted": 0,
+          "needs_citation": 5
+        },
+        {
+          "stage": "Repair 1",
+          "score": 50.0,
+          "grade": "D",
+          "claims": 17,
+          "supported": 8,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 4,
+          "contradicted": 0,
+          "needs_citation": 4
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 16
+      },
+      "llm_calls": 16,
+      "failed_calls": 0,
+      "input_tokens": 15345,
+      "output_tokens": 2884
+    },
+    {
+      "topic": "How do microplastics affect human health?",
+      "mode": "general",
+      "seconds": 252.4,
+      "first": {
+        "score": 75.0,
+        "grade": "C",
+        "claims": 16,
+        "supported": 11,
+        "partial": 2,
+        "fabricated_citation": 0,
+        "unsupported": 3,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 96.7,
+        "grade": "A",
+        "claims": 15,
+        "supported": 14,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 4,
+      "cited": 4,
+      "words": 564,
+      "repairs": 5,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 75.0,
+          "grade": "C",
+          "claims": 16,
+          "supported": 11,
+          "partial": 2,
+          "fabricated_citation": 0,
+          "unsupported": 3,
+          "contradicted": 0,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Repair 1",
+          "score": 96.7,
+          "grade": "A",
+          "claims": 15,
+          "supported": 14,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 22
+      },
+      "llm_calls": 22,
+      "failed_calls": 0,
+      "input_tokens": 25747,
+      "output_tokens": 4427
+    },
+    {
+      "topic": "Does green space improve mental health in cities?",
+      "mode": "general",
+      "seconds": 198.9,
+      "first": {
+        "score": 91.2,
+        "grade": "A",
+        "claims": 17,
+        "supported": 15,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 94.1,
+        "grade": "A",
+        "claims": 17,
+        "supported": 16,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 6,
+      "cited": 6,
+      "words": 686,
+      "repairs": 1,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 91.2,
+          "grade": "A",
+          "claims": 17,
+          "supported": 15,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 1,
+          "contradicted": 0,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Repair 1",
+          "score": 94.1,
+          "grade": "A",
+          "claims": 17,
+          "supported": 16,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 1,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen2.5:7b": 16
+      },
+      "llm_calls": 16,
+      "failed_calls": 0,
+      "input_tokens": 15718,
+      "output_tokens": 3055
     }
   ],
   "note": ""

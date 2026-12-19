@@ -69,11 +69,12 @@ def run(args) -> dict:
         t0 = time.time()
         router = ModelRouter(configs=dict(configs))
         cfg = WriteConfig(topic=topic, mode=mode, words=args.words, research_depth=args.research, repair_rounds=args.repairs)
-        res = Pipeline(cfg, router).run_sync()
+        errors: list = []
+        res = Pipeline(cfg, router, on_event=lambda e: errors.append(e["message"]) if e["type"] == "error" else None).run_sync()
         row = {"topic": topic, "mode": mode, "seconds": round(time.time() - t0, 1)}
         if not res:
-            row["error"] = "run failed (see model connection)"
-            print(f"  ✗ {topic[:60]}: failed", flush=True)
+            row["error"] = (errors or ["run failed"])[-1][:300]
+            print(f"  ✗ {topic[:60]}: {row['error']}", flush=True)
             rows.append(row)
             continue
         hist = res.get("verification_history") or []
@@ -81,6 +82,7 @@ def run(args) -> dict:
         final = _counts(res["verification"])
         calls = res.get("calls", [])
         row.update({"first": first, "final": final, "sources": len(res.get("sources", [])),
+                    "search_errors": (res.get("research", {}).get("stats") or {}).get("errors", 0),
                     "cited": len(res.get("cited_order", [])), "words": res.get("words"), "repairs": len(res.get("fixes", [])),
                     "history": [{"stage": h["stage"], **_counts(h)} for h in hist],
                     # what the endpoint says answered: routers such as OmniRoute or OpenRouter can substitute a model

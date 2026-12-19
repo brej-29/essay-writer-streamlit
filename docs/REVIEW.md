@@ -63,10 +63,21 @@ The reviewer said these worked well:
 | Research keys were shared by every session | Keys typed into the app stay in the session and reach the research backends through a context variable that follows the run into its worker threads. |
 | Relevance was lexical only | An optional relevance screen by the research model runs on top of the lexical ranking. It has guards: it is ignored if it rejects nearly everything, and it does nothing with the demo model. |
 | Verbatim quotes could score only "partly supported" | New quotation check: quoted words must appear in the cited source. A misquote is unsupported; a verbatim quote with a short attribution is supported. Benchmarked with 16 new cases. |
-| End-to-end quality with real models unmeasured | `bench/run_e2e_bench.py` runs the full pipeline on 8 topics with any provider. Its results appear as a leaderboard on the Why Verity page; only the demo row exists so far. |
+| End-to-end quality with real models unmeasured | `bench/run_e2e_bench.py` runs the full pipeline on 8 topics with any provider. Its results appear as a leaderboard on the Why Verity page; it now has full 8-topic rows for two local models and one hosted router. |
 | Home page: tiny diagram text, quick links not clearly clickable, orphan feature card | Readable pipeline flow, card-style quick links, 3×2 feature grid |
+
+## Found by running real models
+
+| Found | Fix |
+|---|---|
+| A reasoning model could spend its whole output limit thinking and return nothing. The app accepted the empty text, so evidence notes vanished and claims were checked by word overlap only, with no warning | Empty replies are retried once with more room, then reported as a failed call. The run warns when the judge gave no verdict. |
+| Polish was accepted on score alone. The score can rise while a claim breaks | Polish and repair are kept only if the score holds and no failing claims are added |
+| JSON of the wrong shape aborted the whole run (25 of 63 simulated cases) | Every JSON call declares its expected shape and coerces the reply. Covered by a permanent test. |
+| A router answered with a different model than requested, unnoticed | The model that answered is recorded per call and shown in Run details and on the leaderboard |
+| An environment API key could be sent to a base URL typed into the app | Environment keys only go to the provider's own URL |
 
 ## Still open
 
-- Real-model leaderboard rows are single-topic smoke runs only; run `bench/run_e2e_bench.py` without `--limit` to fill in the full 8 topics.
+- The hosted leaderboard row is a mix of models, because the free quota ran out. A clean hosted row needs a provider that serves one model throughout.
 - Lexical relevance can still admit a borderline paper when no LLM screen is available.
+- OpenAlex rate-limits heavy use (HTTP 429). A contact email or API key in **Models → Research sources** may help.
