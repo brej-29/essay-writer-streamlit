@@ -163,6 +163,7 @@ There are 31 tests. One of them runs the full pipeline against a fake **OpenAI-c
 - End-to-end quality with real models has only been smoke-tested: one topic each for a hosted free model (via OmniRoute), `qwen2.5:7b` and `llama3.2:3b` on Ollama (see the leaderboard on the Why Verity page). The full 8-topic benchmark has not been run. A small 3B model ignored the citation format entirely and scored 0, so use a 7B+ writer.
 - Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
+- Verity is built for **local, single-user** use. "Remember keys on this machine" and the SearXNG URL are stored per machine, not per user, and a user-typed SearXNG URL is fetched by the server. Do not expose it to untrusted users without adding authentication and an allowlist for those two settings. Environment keys are never sent to a base URL that differs from the provider's own.
 - Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session.
 
 ## Architecture

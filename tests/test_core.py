@@ -238,3 +238,12 @@ def test_e2e_bench_runs_offline(tmp_path):
     from bench.run_e2e_bench import main
     out = main(["--provider", "demo", "--research", "off", "--limit", "2", "--out-dir", str(tmp_path)])
     assert out["summary"]["runs_ok"] == 2 and (tmp_path / "results_e2e_demo-verity-demo.json").exists()
+
+
+def test_env_key_not_sent_to_overridden_base_url(monkeypatch):
+    from verity.llm import ProviderConfig
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-env")
+    assert ProviderConfig(provider="openai", model="m").resolved_key() == "sk-env"
+    assert ProviderConfig(provider="openai", model="m", base_url="https://api.openai.com/v1/").resolved_key() == "sk-env"
+    assert ProviderConfig(provider="openai", model="m", base_url="https://evil.example/v1").resolved_key() is None
+    assert ProviderConfig(provider="openai", model="m", base_url="https://evil.example/v1", api_key="typed").resolved_key() == "typed"

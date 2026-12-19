@@ -116,7 +116,11 @@ class ProviderConfig:
     def resolved_key(self) -> Optional[str]:
         if self.api_key:
             return self.api_key
-        env = PRESETS.get(self.provider, {}).get("key_env")
+        preset = PRESETS.get(self.provider, {})
+        env = preset.get("key_env")
+        # Never send an operator's environment key to a host the user typed in.
+        if self.base_url and self.base_url.rstrip("/") != (preset.get("base_url") or "").rstrip("/"):
+            return None
         return os.environ.get(env) if env else None
 
     def label(self) -> str:
