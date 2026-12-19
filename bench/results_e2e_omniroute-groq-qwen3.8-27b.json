@@ -1,0 +1,485 @@
+{
+  "benchmark": "end-to-end writing faithfulness",
+  "label": "omniroute-groq-qwen3.8-27b",
+  "date": "2026-12-19 14:35",
+  "writer": "Custom (OpenAI-compatible) \u00b7 groq/qwen/qwen3.8-27b",
+  "verifier": "Custom (OpenAI-compatible) \u00b7 groq/qwen/qwen3.8-27b",
+  "research": "quick",
+  "words": 350,
+  "summary": {
+    "served_models": {
+      "nvidia/nemotron-3.5-super-vl-120b-a12b": 66,
+      "qwen/qwen3.8-27b": 49,
+      "private/nvidia/nemotron-3.5-super-120b-a12b": 19
+    },
+    "failed_calls": 5,
+    "runs_ok": 7,
+    "runs": 8,
+    "first_draft_trust": 48.1,
+    "final_trust": 82.1,
+    "fabricated_citations_first": 0,
+    "fabricated_citations_final": 0,
+    "bad_claim_rate_first": 0.283,
+    "bad_claim_rate_final": 0.079,
+    "avg_seconds": 590.3,
+    "avg_words": 351
+  },
+  "rows": [
+    {
+      "topic": "Should schools ban smartphones during the school day?",
+      "mode": "student",
+      "seconds": 517.7,
+      "first": {
+        "score": 56.2,
+        "grade": "D",
+        "claims": 8,
+        "supported": 3,
+        "partial": 3,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 0,
+        "needs_citation": 1
+      },
+      "final": {
+        "score": 85.7,
+        "grade": "B",
+        "claims": 7,
+        "supported": 5,
+        "partial": 2,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 3,
+      "cited": 3,
+      "words": 351,
+      "repairs": 5,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 56.2,
+          "grade": "D",
+          "claims": 8,
+          "supported": 3,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 1,
+          "contradicted": 0,
+          "needs_citation": 1
+        },
+        {
+          "stage": "Repair 1",
+          "score": 85.7,
+          "grade": "B",
+          "claims": 7,
+          "supported": 5,
+          "partial": 2,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen/qwen3.8-27b": 14,
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 5,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 1
+      },
+      "llm_calls": 20,
+      "failed_calls": 0,
+      "input_tokens": 24405,
+      "output_tokens": 27577
+    },
+    {
+      "topic": "Does homework improve academic achievement in primary school?",
+      "mode": "student",
+      "seconds": 518.9,
+      "first": {
+        "score": 53.1,
+        "grade": "D",
+        "claims": 9,
+        "supported": 3,
+        "partial": 5,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 1,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 94.4,
+        "grade": "A",
+        "claims": 9,
+        "supported": 8,
+        "partial": 1,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 10,
+      "cited": 8,
+      "words": 429,
+      "repairs": 6,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 53.1,
+          "grade": "D",
+          "claims": 9,
+          "supported": 3,
+          "partial": 5,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 1,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Repair 1",
+          "score": 94.4,
+          "grade": "A",
+          "claims": 9,
+          "supported": 8,
+          "partial": 1,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen/qwen3.8-27b": 17,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 2,
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 3
+      },
+      "llm_calls": 22,
+      "failed_calls": 0,
+      "input_tokens": 34507,
+      "output_tokens": 38442
+    },
+    {
+      "topic": "What does the evidence say about retrieval practice for long-term learning?",
+      "mode": "academic",
+      "seconds": 497.5,
+      "first": {
+        "score": 42.0,
+        "grade": "F",
+        "claims": 9,
+        "supported": 3,
+        "partial": 3,
+        "fabricated_citation": 0,
+        "unsupported": 2,
+        "contradicted": 1,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 100.0,
+        "grade": "A",
+        "claims": 7,
+        "supported": 7,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 7,
+      "cited": 7,
+      "words": 281,
+      "repairs": 6,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 42.0,
+          "grade": "F",
+          "claims": 9,
+          "supported": 3,
+          "partial": 3,
+          "fabricated_citation": 0,
+          "unsupported": 2,
+          "contradicted": 1,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Repair 1",
+          "score": 100.0,
+          "grade": "A",
+          "claims": 7,
+          "supported": 7,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "qwen/qwen3.8-27b": 15,
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 8,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 1
+      },
+      "llm_calls": 24,
+      "failed_calls": 0,
+      "input_tokens": 33286,
+      "output_tokens": 39919
+    },
+    {
+      "topic": "How effective are carbon taxes at reducing emissions?",
+      "mode": "academic",
+      "seconds": 584.2,
+      "error": "run failed (see model connection)"
+    },
+    {
+      "topic": "Is intermittent fasting better for weight loss than calorie restriction?",
+      "mode": "blog",
+      "seconds": 1003.1,
+      "first": {
+        "score": 12.6,
+        "grade": "F",
+        "claims": 7,
+        "supported": 0,
+        "partial": 4,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 2,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 12.6,
+        "grade": "F",
+        "claims": 7,
+        "supported": 0,
+        "partial": 4,
+        "fabricated_citation": 0,
+        "unsupported": 1,
+        "contradicted": 2,
+        "needs_citation": 0
+      },
+      "sources": 10,
+      "cited": 7,
+      "words": 342,
+      "repairs": 0,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 12.6,
+          "grade": "F",
+          "claims": 7,
+          "supported": 0,
+          "partial": 4,
+          "fabricated_citation": 0,
+          "unsupported": 1,
+          "contradicted": 2,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 14,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 3,
+        "qwen/qwen3.8-27b": 1
+      },
+      "llm_calls": 18,
+      "failed_calls": 5,
+      "input_tokens": 40173,
+      "output_tokens": 67577
+    },
+    {
+      "topic": "Does working from home hurt productivity?",
+      "mode": "blog",
+      "seconds": 575.5,
+      "first": {
+        "score": 100.0,
+        "grade": "A",
+        "claims": 5,
+        "supported": 5,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 100.0,
+        "grade": "A",
+        "claims": 5,
+        "supported": 5,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 1,
+      "cited": 1,
+      "words": 374,
+      "repairs": 0,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 100.0,
+          "grade": "A",
+          "claims": 5,
+          "supported": 5,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 12,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 4,
+        "qwen/qwen3.8-27b": 1
+      },
+      "llm_calls": 17,
+      "failed_calls": 0,
+      "input_tokens": 8833,
+      "output_tokens": 31648
+    },
+    {
+      "topic": "How do microplastics affect human health?",
+      "mode": "general",
+      "seconds": 336.0,
+      "first": {
+        "score": 0.0,
+        "grade": "N/A",
+        "claims": 0,
+        "supported": 0,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 0.0,
+        "grade": "N/A",
+        "claims": 0,
+        "supported": 0,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 0,
+      "cited": 0,
+      "words": 393,
+      "repairs": 0,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 0.0,
+          "grade": "N/A",
+          "claims": 0,
+          "supported": 0,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Edited",
+          "score": 0.0,
+          "grade": "N/A",
+          "claims": 0,
+          "supported": 0,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 9,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 4
+      },
+      "llm_calls": 13,
+      "failed_calls": 0,
+      "input_tokens": 4260,
+      "output_tokens": 18624
+    },
+    {
+      "topic": "Does green space improve mental health in cities?",
+      "mode": "general",
+      "seconds": 683.4,
+      "first": {
+        "score": 25.0,
+        "grade": "F",
+        "claims": 8,
+        "supported": 0,
+        "partial": 4,
+        "fabricated_citation": 0,
+        "unsupported": 4,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "final": {
+        "score": 100.0,
+        "grade": "A",
+        "claims": 3,
+        "supported": 3,
+        "partial": 0,
+        "fabricated_citation": 0,
+        "unsupported": 0,
+        "contradicted": 0,
+        "needs_citation": 0
+      },
+      "sources": 3,
+      "cited": 2,
+      "words": 289,
+      "repairs": 8,
+      "history": [
+        {
+          "stage": "First draft",
+          "score": 25.0,
+          "grade": "F",
+          "claims": 8,
+          "supported": 0,
+          "partial": 4,
+          "fabricated_citation": 0,
+          "unsupported": 4,
+          "contradicted": 0,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Repair 1",
+          "score": 100.0,
+          "grade": "A",
+          "claims": 4,
+          "supported": 4,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        },
+        {
+          "stage": "Edited",
+          "score": 100.0,
+          "grade": "A",
+          "claims": 3,
+          "supported": 3,
+          "partial": 0,
+          "fabricated_citation": 0,
+          "unsupported": 0,
+          "contradicted": 0,
+          "needs_citation": 0
+        }
+      ],
+      "served_models": {
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 15,
+        "private/nvidia/nemotron-3.5-super-120b-a12b": 4,
+        "qwen/qwen3.8-27b": 1
+      },
+      "llm_calls": 20,
+      "failed_calls": 0,
+      "input_tokens": 13289,
+      "output_tokens": 34870
+    }
+  ],
+  "note": ""
+}

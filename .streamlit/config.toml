@@ -1,0 +1,34 @@
+[server]
+headless = true
+runOnSave = false
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#8b5cf6"
+backgroundColor = "#0a0c16"
+secondaryBackgroundColor = "#141830"
+textColor = "#e6e8f2"
+borderColor = "#262b4a"
+linkColor = "#a78bfa"
+baseRadius = "0.85rem"
+buttonRadius = "0.75rem"
+font = "Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+headingFont = "'Fraunces', Georgia, 'Times New Roman', serif"
+codeFont = "'JetBrains Mono', ui-monospace, monospace"
+showWidgetBorder = true
+greenColor = "#34d399"
+redColor = "#f87171"
+yellowColor = "#fbbf24"
+blueColor = "#60a5fa"
+violetColor = "#a78bfa"
+chartCategoricalColors = ["#8b5cf6", "#22d3ee", "#f472b6", "#34d399", "#fbbf24", "#60a5fa", "#fb923c"]
+
+[theme.sidebar]
+backgroundColor = "#0d1020"
