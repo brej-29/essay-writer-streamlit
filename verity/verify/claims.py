@@ -280,6 +280,9 @@ def verify_essay(markdown: str, ledger: Ledger, judge: Optional[LLM], evidence_r
                     results[str(r.get("id"))] = r
             except Exception as e:  # noqa: BLE001
                 emit("warn", message=f"Judge model failed, using lexical verification: {str(e)[:120]}")
+            if len(results) < len(batch):
+                emit("warn", message=f"Judge model gave no verdict on {len(batch) - len(results)} of {len(batch)} claims; "
+                                     "those were checked by word overlap only.")
         for c in batch:
             r = results.get(c.cid)
             label = str((r or {}).get("label", "")).lower().strip()

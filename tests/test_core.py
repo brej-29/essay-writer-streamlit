@@ -247,3 +247,15 @@ def test_env_key_not_sent_to_overridden_base_url(monkeypatch):
     assert ProviderConfig(provider="openai", model="m", base_url="https://api.openai.com/v1/").resolved_key() == "sk-env"
     assert ProviderConfig(provider="openai", model="m", base_url="https://evil.example/v1").resolved_key() is None
     assert ProviderConfig(provider="openai", model="m", base_url="https://evil.example/v1", api_key="typed").resolved_key() == "typed"
+
+
+def test_edit_must_not_trade_a_broken_claim_for_a_higher_score():
+    from verity.pipeline import not_worse
+    from verity.verify.claims import VerificationReport
+
+    def rep(score, **counts):
+        return VerificationReport(claims=[], score=score, grade="B", counts=counts, source_flags=[], judge="t")
+    before = rep(70.0, supported=5, partial=4, unsupported=1)
+    assert not not_worse(rep(80.0, supported=8, unsupported=2), before)  # seen with a real model
+    assert not_worse(rep(80.0, supported=7, partial=2, unsupported=1), before)
+    assert not not_worse(rep(60.0, supported=5, partial=5), before)

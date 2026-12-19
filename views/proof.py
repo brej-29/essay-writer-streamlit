@@ -113,13 +113,15 @@ if _e2e:
     for lab, d in _e2e.items():
         sm = d.get("summary", {})
         rows.append({"Writer": d.get("writer", lab) + (" (offline stand-in)" if lab.startswith("demo") else ""),
-                     "Verifier": d.get("verifier", ""), "Research": d.get("research"),
-                     "Runs": f"{sm.get('runs_ok')}/{sm.get('runs')}",
+                     "Topics": f"{sm.get('runs_ok')}/{sm.get('runs')}", "Words asked": d.get("words"),
                      "Trust: first draft": sm.get("first_draft_trust"), "Trust: final": sm.get("final_trust"),
                      "Bad claims: first": f"{(sm.get('bad_claim_rate_first') or 0) * 100:.1f}%",
                      "Bad claims: final": f"{(sm.get('bad_claim_rate_final') or 0) * 100:.1f}%",
                      "Fabricated cites": f"{sm.get('fabricated_citations_first')} → {sm.get('fabricated_citations_final')}",
-                     "Avg time (s)": sm.get("avg_seconds"), "Source": "live" if d.get("_live") else "committed",
+                     "Avg time (s)": sm.get("avg_seconds"), "Verifier": d.get("verifier", ""), "Research": d.get("research"),
+                     # routers can substitute a model; older result files did not record it
+                     "Answered by": ", ".join(f"{m} ({n})" for m, n in (sm.get("served_models") or {}).items()) or "not recorded",
+                     "Source": "live" if d.get("_live") else "committed",
                      "Date": d.get("date")})
     st.dataframe(pd.DataFrame(rows).sort_values("Trust: first draft", ascending=False), hide_index=True, width="stretch")
     st.caption("The demo row is an extractive stand-in that plants two errors per essay, so its 'first draft' numbers "

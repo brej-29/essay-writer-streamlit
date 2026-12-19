@@ -142,10 +142,15 @@ class CallRecord:
     output_tokens: Optional[int] = None
     ok: bool = True
     error: Optional[str] = None
+    served_model: Optional[str] = None  # what the endpoint says answered; routers may substitute another model
 
 
 class LLMError(RuntimeError):
     pass
+
+
+class EmptyResponse(LLMError):
+    """The model answered without any text, e.g. a reasoning model that spent its whole token budget thinking."""
 
 
 # --------------------------------------------------------------------------------------
@@ -206,17 +211,23 @@ class LLM:
                       max_tokens: Optional[int] = None) -> Any:
         """Ask for JSON; parse tolerantly; one repair attempt; fall back to `default`."""
         sys_json = system + "\n\nRespond with valid JSON only. No prose, no markdown fences."
-        raw = self.complete(sys_json, user, purpose=purpose, json_mode=True, ctx=ctx,
-                            temperature=temperature, max_tokens=max_tokens)
+        try:
+            raw = self.complete(sys_json, user, purpose=purpose, json_mode=True, ctx=ctx,
+                                temperature=temperature, max_tokens=max_tokens)
+        except EmptyResponse:  # nothing to repair; the failed call is on record
+            return default
         parsed = extract_json(raw)
         if parsed is not None:
             return parsed
-        repair = self.complete(
-            "You fix malformed JSON. Return only the corrected JSON value.",
-            f"Fix this so it is valid JSON, keeping all content:\n\n{raw[:12000]}",
-            purpose=purpose + ":repair", json_mode=True, ctx={**(ctx or {}), "repair": True},
-            temperature=0.0,
-        )
+        try:
+            repair = self.complete(
+                "You fix malformed JSON. Return only the corrected JSON value.",
+                f"Fix this so it is valid JSON, keeping all content:\n\n{raw[:12000]}",
+                purpose=purpose + ":repair", json_mode=True, ctx={**(ctx or {}), "repair": True},
+                temperature=0.0,
+            )
+        except EmptyResponse:
+            return default
         parsed = extract_json(repair)
         return parsed if parsed is not None else default
 
@@ -235,6 +246,8 @@ class LLM:
             out = self.complete("You are a health check.", "Reply with the single word: ready",
                                 purpose="ping", max_tokens=16, temperature=0)
             return {"ok": True, "latency_s": round(time.time() - t0, 2), "reply": out.strip()[:60]}
+        except EmptyResponse:  # reachable, but a reasoning model can't finish thinking in a 16-token test
+            return {"ok": True, "latency_s": round(time.time() - t0, 2), "reply": "(connected, no text in this short test)"}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "latency_s": round(time.time() - t0, 2), "error": str(e)[:400]}
 
@@ -282,21 +295,35 @@ class LLM:
         if "max_tokens" in self._dropped_params:
             params["max_completion_tokens"] = mtok
 
-        for _ in range(4):
+        empties = 0
+        for _ in range(6):
+            if empties == 2:
+                break
             try:
+                got = False
                 if stream:
                     params_s = dict(params, stream=True)
                     resp = client.chat.completions.create(**params_s)
                     for chunk in resp:
+                        rec.served_model = getattr(chunk, "model", None) or rec.served_model
                         if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
+                            got = got or bool(chunk.choices[0].delta.content.strip())
                             yield chunk.choices[0].delta.content
+                else:
+                    resp = client.chat.completions.create(**params)
+                    rec.served_model = getattr(resp, "model", None)
+                    if getattr(resp, "usage", None):
+                        rec.input_tokens = (rec.input_tokens or 0) + (resp.usage.prompt_tokens or 0)
+                        rec.output_tokens = (rec.output_tokens or 0) + (resp.usage.completion_tokens or 0)
+                    text = resp.choices[0].message.content or ""
+                    got = bool(text.strip())
+                    if got:
+                        yield text
+                if got:
                     return
-                resp = client.chat.completions.create(**params)
-                if getattr(resp, "usage", None):
-                    rec.input_tokens = resp.usage.prompt_tokens
-                    rec.output_tokens = resp.usage.completion_tokens
-                yield resp.choices[0].message.content or ""
-                return
+                empties += 1
+                key = "max_completion_tokens" if "max_completion_tokens" in params else "max_tokens"
+                params[key] = mtok * 2  # one more try, with room to finish thinking
             except Exception as e:  # noqa: BLE001
                 msg = str(e).lower()
                 changed = False
@@ -309,6 +336,9 @@ class LLM:
                     params.pop("response_format"); self._dropped_params.add("response_format"); changed = True
                 if not changed:
                     raise
+        raise EmptyResponse(f"{rec.served_model or self.cfg.model} returned no text twice during '{rec.purpose}'. "
+                            "Reasoning models can use up their whole output limit before answering: raise Max tokens "
+                            "or pick a non-reasoning model.")
 
     def _anthropic_run(self, system, user, temp, mtok, stream, rec) -> Iterator[str]:
         client = self._anthropic()

@@ -22,14 +22,14 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from verity import prompts
 from verity.citations import final_markdown
-from verity.llm import LLMError, ModelRouter
+from verity.llm import EmptyResponse, LLMError, ModelRouter
 from verity.provenance import ProvenanceLog
 from verity.research.backends import using_env
 from verity.research.engine import ResearchEngine
 from verity.research.sources import Ledger, Source
 from verity.styles import EVIDENCE_RULES, mode as get_mode
 from verity.textutil import BM25, cited_ids, dedupe_keep_order, split_sentences, strip_citations, word_count
-from verity.verify.claims import ClaimCheck, verify_essay
+from verity.verify.claims import ClaimCheck, VerificationReport, verify_essay
 
 STAGES = ["brief", "research", "outline", "draft", "verify", "repair", "edit", "final"]
 STAGE_LABELS = {"brief": "Brief", "research": "Research", "outline": "Outline", "draft": "Draft",
@@ -77,6 +77,17 @@ def _split_sections(md: str) -> List[str]:
     if cur:
         parts.append("\n".join(cur).strip())
     return parts
+
+
+BAD = ("fabricated_citation", "unsupported", "contradicted", "needs_citation")
+
+
+def not_worse(new: VerificationReport, old: VerificationReport, slack: float = 0.0) -> bool:
+    """An edit may stand only if the score holds AND it adds no failing claims. The score alone can rise while a
+    claim breaks, because upgrading several 'partial' claims outweighs one new 'unsupported' one."""
+    def bad(r: VerificationReport) -> int:
+        return sum(r.counts.get(k, 0) for k in BAD)
+    return new.score >= old.score - slack and bad(new) <= bad(old)
 
 
 class Pipeline:
@@ -286,12 +297,20 @@ class Pipeline:
             flagged = report.flagged()
             if not flagged:
                 break
-            current, changed = self._repair(current, flagged, writer)
+            n_fixes = len(self.fixes)
+            repaired, changed = self._repair(current, flagged, writer)
             if not changed:
                 break
             prior = {c.sentence: c for c in report.claims}
-            report = verify_essay(current, self.ledger, verifier, cfg.rule(), emit=self.emit,
-                                  only_sentences=changed, prior=prior)
+            rep = verify_essay(repaired, self.ledger, verifier, cfg.rule(), emit=self.emit,
+                               only_sentences=changed, prior=prior)
+            # deleting every checkable claim gives N/A (score 0): that is a valid outcome, not a regression
+            if rep.grade != "N/A" and not not_worse(rep, report):
+                del self.fixes[n_fixes:]
+                self.emit("warn", message=f"Repair round {rnd + 1} weakened verified accuracy "
+                                          f"(score {report.score} to {rep.score}); reverted.")
+                break
+            current, report = repaired, rep
             label = f"Repair {rnd + 1}"
             drafts.append({"label": label, "markdown": current})
             history.append({"stage": label, "score": report.score, "grade": report.grade, "counts": report.counts})
@@ -320,21 +339,24 @@ class Pipeline:
                 if not notes:
                     new_parts.append(part)
                     continue
-                rev = writer.complete(system, prompts.POLISH.format(voice=m["voice"], notes="; ".join(notes), section=part),
-                                      purpose="polish", ctx={**self._ledger_ctx(), "section_text": part}).strip()
+                try:
+                    rev = writer.complete(system, prompts.POLISH.format(voice=m["voice"], notes="; ".join(notes), section=part),
+                                          purpose="polish", ctx={**self._ledger_ctx(), "section_text": part}).strip()
+                except EmptyResponse:  # polish is optional: keep the verified section
+                    rev = ""
                 ok = rev.startswith("## ") and set(cited_ids(rev)) <= set(self.ledger.ids()) and word_count(rev) > 0.6 * word_count(part)
                 new_parts.append(rev if ok else part)
             polished = "\n\n".join(new_parts)
             if polished != current:
                 rep2 = verify_essay(polished, self.ledger, verifier, cfg.rule(), emit=self.emit)
-                if rep2.score >= report.score - 0.5 and rep2.counts.get("fabricated_citation", 0) == 0:
+                if not_worse(rep2, report, slack=0.5):
                     current, report, polished_kept = polished, rep2, True
                     drafts.append({"label": "Edited", "markdown": current})
                     history.append({"stage": "Edited", "score": report.score, "grade": report.grade, "counts": report.counts})
                     self.prov.add("ai", "polish", current, score=report.score)
                 else:
                     polished_kept = False
-                    self.emit("warn", message=f"Editorial polish lowered verified accuracy ({rep2.score} < {report.score}); reverted.")
+                    self.emit("warn", message=f"Editorial polish weakened verified accuracy (score {report.score} to {rep2.score}); reverted.")
         self._stage("edit", "done", critique=critique, polished=polished_kept)
 
         # 8. final ------------------------------------------------------------------

@@ -60,7 +60,8 @@ for i, role in enumerate(ROLES):
             mtok = st.number_input("Max tokens", 256, 65536, int(cur.get("max_tokens", 4096)), 256, key=f"mtok_{role}")
         if p["needs_key"] or prov == "custom":
             env = p.get("key_env")
-            has_env = bool(env and os.environ.get(env))
+            own_url = not base or base.rstrip("/") == (p["base_url"] or "").rstrip("/")
+            has_env = bool(env and os.environ.get(env) and own_url)  # env keys only ever go to the provider's own URL
             # never echo a stored key back to the browser: show that one exists, accept a replacement
             hint = "•••• key set for this session" if ss.api_keys.get(prov) else "•••• found in environment" if has_env else ""
             key = st.text_input(f"API key{' (or set ' + env + ')' if env else ''}", type="password",

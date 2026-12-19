@@ -10,7 +10,7 @@ Examples:
     python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b
     python bench/run_e2e_bench.py --provider lmstudio --model qwen2.5-7b-instruct
     python bench/run_e2e_bench.py --provider openai --model gpt-4o-mini  # key from OPENAI_API_KEY
-    python bench/run_e2e_bench.py --provider custom --base-url http://localhost:8000/v1 --model my-model
+    python bench/run_e2e_bench.py --provider custom --base-url http://localhost:8000/v1 --model my-model --api-key-env MY_KEY
     python bench/run_e2e_bench.py --provider ollama --model llama3.1:8b --verifier-provider openai --verifier-model gpt-4o-mini
 
 Add --research off to measure writing without live search (faster, no network), --limit N for fewer topics.
@@ -18,18 +18,19 @@ Add --research off to measure writing without live search (faster, no network), 
 from __future__ import annotations
 
 import argparse
-import os
 import json
+import os
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from verity.llm import ModelRouter, ProviderConfig  # noqa: E402
-from verity.pipeline import Pipeline, WriteConfig  # noqa: E402
+from verity.pipeline import BAD, Pipeline, WriteConfig  # noqa: E402
 
 TOPICS = [
     ("Should schools ban smartphones during the school day?", "student"),
@@ -41,7 +42,6 @@ TOPICS = [
     ("How do microplastics affect human health?", "general"),
     ("Does green space improve mental health in cities?", "general"),
 ]
-BAD = ("fabricated_citation", "unsupported", "contradicted", "needs_citation")
 
 
 def _counts(v: dict) -> dict:
@@ -82,6 +82,9 @@ def run(args) -> dict:
         calls = res.get("calls", [])
         row.update({"first": first, "final": final, "sources": len(res.get("sources", [])),
                     "cited": len(res.get("cited_order", [])), "words": res.get("words"), "repairs": len(res.get("fixes", [])),
+                    "history": [{"stage": h["stage"], **_counts(h)} for h in hist],
+                    # what the endpoint says answered: routers such as OmniRoute or OpenRouter can substitute a model
+                    "served_models": dict(Counter(c["served_model"] for c in calls if c.get("served_model"))),
                     "llm_calls": len(calls), "failed_calls": sum(1 for c in calls if not c.get("ok", True)),
                     "input_tokens": sum(c.get("input_tokens") or 0 for c in calls),
                     "output_tokens": sum(c.get("output_tokens") or 0 for c in calls)})
@@ -99,7 +102,10 @@ def run(args) -> dict:
         return sum(r[path[0]][path[1]] for r in ok)
 
     claims_first = total(("first", "claims")) or 1
+    served = sum((Counter(r["served_models"]) for r in ok), Counter())
     summary = {
+        "served_models": dict(served.most_common()),
+        "failed_calls": sum(r["failed_calls"] for r in ok),
         "runs_ok": len(ok), "runs": len(rows),
         "first_draft_trust": avg(("first", "score")), "final_trust": avg(("final", "score")),
         "fabricated_citations_first": total(("first", "fabricated_citation")),

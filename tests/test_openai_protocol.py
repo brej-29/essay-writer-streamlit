@@ -35,6 +35,19 @@ class Handler(BaseHTTPRequestHandler):
             bad = "temperature" if "temperature" in req else "max_tokens"
             return self._send(400, {"error": {"message": f"Unsupported parameter: '{bad}' is not supported with this model.",
                                               "type": "invalid_request_error", "param": bad}})
+        if req["model"].startswith("thinker"):  # spends its budget thinking; "thinker-ok" answers when given more room
+            content = "ready" if req["model"] == "thinker-ok" and req["max_tokens"] > 100 else ""
+            if req.get("stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                chunk = {"id": "x", "object": "chat.completion.chunk", "created": 0, "model": "swapped-in",
+                         "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": "length"}]}
+                self.wfile.write(f"data: {json.dumps(chunk)}\n\ndata: [DONE]\n\n".encode())
+                return
+            return self._send(200, {"id": "x", "object": "chat.completion", "created": 0, "model": "swapped-in",
+                                    "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "length"}],
+                                    "usage": {"prompt_tokens": 1, "completion_tokens": 100, "total_tokens": 101}})
         sys_prompt = req["messages"][0]["content"]
         if "JSON" in sys_prompt or req.get("response_format"):
             content = json.dumps({"title": "Fake title", "thesis": "Fake thesis.", "key_questions": ["q1"],
@@ -90,3 +103,19 @@ def test_pipeline_runs_over_openai_protocol(base_url):
     assert res["verification"]["grade"] == "N/A"  # analysis only: nothing verifiable, so no grade is awarded
     assert res["title"] == "Fake title"
     assert any(c["purpose"] == "draft" for c in res["calls"])
+
+
+def test_empty_reply_is_retried_then_reported_not_swallowed(base_url):
+    from verity.llm import EmptyResponse
+    ok = LLM(ProviderConfig(provider="custom", model="thinker-ok", base_url=base_url, max_tokens=100))
+    assert ok.complete("s", "u") == "ready" and "".join(ok.stream("s", "u")) == "ready"
+    assert ok.calls[0].ok and ok.calls[0].served_model == "swapped-in" and ok.calls[0].output_tokens == 200
+
+    bad = LLM(ProviderConfig(provider="custom", model="thinker", base_url=base_url, max_tokens=100))
+    with pytest.raises(EmptyResponse):
+        bad.complete("s", "u")
+    with pytest.raises(EmptyResponse):
+        list(bad.stream("s", "u"))
+    assert bad.complete_json("s", "u", default={"d": 1}) == {"d": 1}
+    assert len(bad.calls) == 3 and not any(c.ok for c in bad.calls)  # no pointless JSON-repair call on empty text
+    assert bad.ping()["ok"]
