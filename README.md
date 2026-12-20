@@ -20,7 +20,7 @@ the source it cites, and every reference against scholarly registries.
 
 </div>
 
-> 🌐 **The live demo is one shared space.** Other visitors can see saved essays and settings there. Do not enter API keys or private writing. Run it on your computer for real work.
+> 🌐 **The live demo forgets you.** Each visit gets its own private space, nothing is kept afterwards, and keys are never saved. Download what you want to keep, or run it on your computer to have it remembered.
 
 ## 🤔 The problem
 
@@ -196,8 +196,8 @@ There are 41 tests. They include the full pipeline against a fake **OpenAI-compa
 - Free routers may silently answer with a different model than you asked for. Check **Run details** (`served_model`) if results look odd.
 - Free sources rate-limit (HTTP 429). Wikipedia often does, and the others are used instead. When OpenAlex does, the citation checker can mark a real paper as *details differ*, so check the lookup note before you trust a flag.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
-- Verity is built for **local, single-user** use. "Remember keys on this machine" and the SearXNG URL are stored per machine, not per user, and a user-typed SearXNG URL is fetched by the server. Do not expose it to untrusted users without adding authentication and an allowlist for those two settings. Environment keys are never sent to a base URL that differs from the provider's own.
-- Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session.
+- Verity is built for **local, single-user** use. "Remember keys on this machine" and the SearXNG URL are stored per machine, not per user, and a user-typed SearXNG URL is fetched by the server. On Streamlit Community Cloud (or with `VERITY_HOSTED=1`) it switches to a safe mode: private throwaway storage per visit, no saved keys, and only the fixed cloud provider addresses. On any other server, set `VERITY_HOSTED=1` before you share it. Environment keys are never sent to a base URL that differs from the provider's own.
+- Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session, and are ignored in the online mode so visitors never spend your keys.
 
 ## 🗂️ Project layout
 

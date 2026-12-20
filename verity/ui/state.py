@@ -3,37 +3,55 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any, Dict
 
 import streamlit as st
 
 from verity.llm import PRESETS, ROLES, ModelRouter, ProviderConfig
-from verity.store import Store, home
+from verity.store import Store, home, hosted
 
-KEYS_FILE = home() / "keys.json"
 SECRET_ENV = ["OPENALEX_API_KEY", "S2_API_KEY", "TAVILY_API_KEY", "BRAVE_API_KEY"]
 PLAIN_ENV = ["VERITY_CONTACT_EMAIL", "SEARXNG_URL"]
 
 
 @st.cache_resource
-def get_store() -> Store:
+def _machine_store() -> Store:
     return Store()
 
 
+def get_store() -> Store:
+    """One store per computer, or one per visitor when the app is online."""
+    if not hosted():
+        return _machine_store()
+    if "store" not in st.session_state:
+        st.session_state.store = Store()
+    return st.session_state.store
+
+
+def keys_file() -> Path:
+    return home() / "keys.json"
+
+
 def _load_keys_file() -> Dict[str, str]:
+    if hosted():
+        return {}
     try:
-        return json.loads(KEYS_FILE.read_text())
+        return json.loads(keys_file().read_text())
     except Exception:
         return {}
 
 
 def save_keys_file(keys: Dict[str, str]) -> None:
     """Create the file owner-only from the start (no window where it has default permissions)."""
-    fd = os.open(KEYS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    if hosted():  # a server disk is not the visitor's machine
+        return
+    path = keys_file()
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps(keys, indent=2))
     try:
-        os.chmod(KEYS_FILE, 0o600)  # in case the file already existed with wider permissions
+        os.chmod(path, 0o600)  # in case the file already existed with wider permissions
     except OSError:
         pass
 
@@ -54,7 +72,7 @@ def init_state() -> None:
             ss.research_keys[k] = v
     # Streamlit secrets also work
     try:
-        for k, v in st.secrets.items():
+        for k, v in () if hosted() else st.secrets.items():
             if isinstance(v, str) and (k.endswith("_API_KEY") or k in PLAIN_ENV):
                 os.environ.setdefault(k, v)
     except Exception:
@@ -64,14 +82,21 @@ def init_state() -> None:
         "verifier": {"same_as_writer": True}, "research": {"same_as_writer": True}, "coach": {"same_as_writer": True}}
 
 
+def providers() -> Dict[str, Dict[str, Any]]:
+    """Providers this visitor may use. Online, a local or custom address would point at the server itself."""
+    return {k: p for k, p in PRESETS.items() if not hosted() or k == "demo" or not (p["local"] or k == "custom")}
+
+
 def provider_config(role: str) -> ProviderConfig:
     ss = st.session_state
     m = ss.models.get(role) or {}
     if role != "writer" and (not m or m.get("same_as_writer")):
         m = ss.models["writer"]
     prov = m.get("provider", "demo")
+    if prov not in providers():
+        m, prov = {}, "demo"
     return ProviderConfig(provider=prov, model=m.get("model") or (PRESETS.get(prov, {}).get("models") or [""])[0],
-                          api_key=ss.api_keys.get(prov), base_url=m.get("base_url") or None,
+                          api_key=ss.api_keys.get(prov), base_url=None if hosted() else m.get("base_url") or None,
                           temperature=float(m.get("temperature", 0.4)), max_tokens=int(m.get("max_tokens", 4096)))
 
 
@@ -96,6 +121,7 @@ def model_chip_html() -> str:
 def research_env() -> Dict[str, str]:
     """Settings for research backends in this session: saved non-secret settings plus this session's keys.
     The process environment (operator defaults) is consulted by the backends as a fallback."""
-    env = {k: v for k, v in (get_store().get_setting("research_env", {}) or {}).items() if k in PLAIN_ENV and v}
+    env = {k: v for k, v in (get_store().get_setting("research_env", {}) or {}).items() if k in PLAIN_ENV and v
+           and not (hosted() and k == "SEARXNG_URL")}
     env.update({k: v for k, v in (st.session_state.get("research_keys") or {}).items() if v})
     return env

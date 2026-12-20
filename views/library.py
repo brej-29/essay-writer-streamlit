@@ -5,13 +5,14 @@ import streamlit as st
 
 from verity import export as X
 from verity.styles import MODES
+from verity.store import hosted
 from verity.ui import components as C
 from verity.ui.state import get_store, model_chip_html
 
 store = get_store()
 ss = st.session_state
 
-st.html(C.page_header("Library", "Everything you've made", "Stored locally in SQLite on this machine.", model_chip_html()))
+st.html(C.page_header("Library", "Everything you've made", "Private to this visit and not kept. Download what you want to save." if hosted() else "Stored locally in SQLite on this machine.", model_chip_html()))
 
 runs = store.list_runs()
 t1, t2, t3 = st.tabs([f"📝 Pieces ({len(runs)})", "🎓 Coaching sessions", "🗣️ Voice profiles"])

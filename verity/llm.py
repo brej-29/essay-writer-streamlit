@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from verity.jsonutil import conform, extract_json
+from verity.store import hosted
 
 # --------------------------------------------------------------------------------------
 # Provider presets
@@ -116,6 +117,8 @@ class ProviderConfig:
     def resolved_key(self) -> Optional[str]:
         if self.api_key:
             return self.api_key
+        if hosted():  # strangers never spend the owner's keys
+            return None
         preset = PRESETS.get(self.provider, {})
         env = preset.get("key_env")
         # Never send an operator's environment key to a host the user typed in.
@@ -183,7 +186,7 @@ class LLM:
                 import anthropic
             except ImportError as e:  # pragma: no cover
                 raise LLMError("Install the 'anthropic' package to use Anthropic models.") from e
-            self._client = anthropic.Anthropic(api_key=self.cfg.resolved_key(), timeout=self.cfg.timeout,
+            self._client = anthropic.Anthropic(api_key=self.cfg.resolved_key() or "not-set", timeout=self.cfg.timeout,
                                                max_retries=2)
         return self._client
 
