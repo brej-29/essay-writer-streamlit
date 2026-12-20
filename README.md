@@ -1,17 +1,28 @@
-# Verity Studio — *write with receipts*
+<div align="center">
 
-A local, model-agnostic writing studio that **researches, writes and then proves its work**. Every factual sentence is checked against
-the sources it cites. Every reference is checked against scholarly registries. Every run keeps a tamper-evident provenance log.
-A separate **Writing Coach** helps people improve their own writing instead of writing it for them.
+# 🔎 Verity Studio
 
-Built with Streamlit. Works with any model: OpenAI, Anthropic, Gemini, OpenRouter, Groq, Mistral, DeepSeek, Together, xAI,
-**Ollama, LM Studio, llama.cpp / vLLM**, or any OpenAI-compatible URL. It also runs fully offline in a built-in demo mode.
+### Write with receipts.
 
-![Essay with live verification highlights](docs/screenshots/essay_hover.jpg)
+A writing studio that **researches, writes, then proves its work**. Every factual sentence is checked against
+the source it cites, and every reference against scholarly registries.
 
----
+[![Open the live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://essay-writer-app.streamlit.app/)
 
-## Why this exists
+![Python](https://img.shields.io/badge/-Python-8B5CF6?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.68+-8B5CF6?logo=streamlit&logoColor=white)
+![Any model](https://img.shields.io/badge/models-any%2C%20cloud%20or%20local-22D3EE)
+![No key needed](https://img.shields.io/badge/demo%20mode-no%20key%20needed-22D3EE)
+
+<img src="docs/media/write.gif" alt="Typing a question, live research and checking, then hovering a sentence to see the evidence behind it" width="840">
+
+<sub>Recorded in demo mode, a built-in stand-in that plants two errors on purpose so you can watch them being caught. The research wait is sped up.</sub>
+
+</div>
+
+> 🌐 **The live demo is one shared space.** Other visitors can see saved essays and settings there. Do not enter API keys or private writing. Run it on your computer for real work.
+
+## 🤔 The problem
 
 General AI chat apps write fluent essays and invent their evidence. The numbers are well documented:
 
@@ -21,9 +32,65 @@ General AI chat apps write fluent essays and invent their evidence. The numbers 
 | Even strong models cite badly | No model tested beat a 47.5% citation-existence rate across four models and five prompting regimes (arXiv:2603.07287) |
 | Students use AI anyway, and detectors punish the wrong people | 94% of UK undergraduates use generative AI for assessed work; 61% of non-native speakers' human-written essays were wrongly flagged as AI (HEPI, 2026) |
 
-Verity's position: **don't hide the AI, and show the receipts.** See [`docs/RESEARCH.md`](docs/RESEARCH.md) for the market and problem research behind this rebuild, and [`docs/REVIEW.md`](docs/REVIEW.md) for an independent review of the app and what was fixed in response.
+**Our position:** don't hide the AI, show the receipts. More in the [research notes](docs/RESEARCH.md) and the [independent review](docs/REVIEW.md).
 
-## What makes it different
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+  T["📝 Topic and style"] --> R["🔬 Research<br/>free scholarly sources, web, your files"]
+  R --> L[("📒 Evidence ledger")]
+  L --> D["✍️ Outline and draft"]
+  D --> V{"🔎 Check every sentence"}
+  V -- "flagged" --> F["🩹 Repair only those"]
+  F --> V
+  V -- "clean" --> P["✨ Polish"]
+  P --> V2{"Still accurate?"}
+  V2 -- "no" --> U["↩️ Undo the polish"]
+  V2 -- "yes" --> E["📄 Essay, trust report,<br/>tamper-evident log"]
+  U --> E
+```
+
+Each sentence goes through seven checks:
+
+| | Check | Catches |
+|---|---|---|
+| 1 | 📒 Ledger and quotations | Citations that do not exist, words the source never said |
+| 2 | 🔢 Numbers | Figures that do not match |
+| 3 | ↔️ Direction | "Increases" where the source says "decreases" |
+| 4 | 🧩 Word overlap | Claims the source does not support |
+| 5 | ⚖️ AI judge | Subtler mismatches |
+| 6 | 🚩 Uncited facts | Statements with no source at all |
+| 7 | 🗓️ Retractions and years | Withdrawn papers and wrong dates |
+
+## ✨ What you can do
+
+| | |
+|---|---|
+| ✍️ **Write** | Four styles (student, academic, blog, general), six citation formats, your own PDFs, live research, version history. Export to Word, PDF, HTML or Markdown |
+| 🎓 **Coach** | Feedback tied to your exact words, style measurements, drills and progress. It never rewrites your text |
+| 🔎 **Check citations** | Paste any reference list. Finds invented papers, wrong DOIs, wrong details and retractions |
+| 📚 **Library** | Past essays with their trust reports |
+| ⚙️ **Models** | A different model for writing, checking, research and coaching |
+| 🧪 **Why Verity** | Benchmarks you can run again inside the app |
+
+<div align="center">
+<img src="docs/media/coach.gif" alt="Pasting a paragraph and getting notes anchored to the exact words" width="840">
+</div>
+
+<details>
+<summary>📸 <b>More screens</b></summary>
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Live run](docs/screenshots/write_running.jpg) |
+| ![Trust report](docs/screenshots/trust_report.jpg) | ![Versions and repairs](docs/screenshots/versions.jpg) |
+| ![Coach](docs/screenshots/coach.jpg) | ![Why Verity](docs/screenshots/proof.jpg) |
+| ![Model leaderboard](docs/screenshots/leaderboard.jpg) | ![Essay result](docs/screenshots/write_result.jpg) |
+
+</details>
+
+## 🆚 How it compares
 
 | | General AI chat | Grammarly (+ Authorship) | GPT Researcher / STORM | **Verity** |
 |---|---|---|---|---|
@@ -36,69 +103,21 @@ Verity's position: **don't hide the AI, and show the receipts.** See [`docs/RESE
 | Any model, including local | vendor-locked | vendor-locked | ✓ | **✓** |
 | Runs locally, data stays on your machine | ✗ | ✗ | ✓ | **✓** |
 
-The in-app **Why Verity** page has the full comparison, the caveats, and a "try to fool it" playground.
+The caveats are on the in-app **Why Verity** page, with a "try to fool it" playground.
 
-## Features
-
-**✍️ Write** (verified essay writer)
-- Four modes (Student, Academic, Blog, General). Each sets voice, structure, evidence rule, default citation style, preferred research sources and a rubric.
-- Research depth: *off*, *quick* (one round) or *deep* (three rounds with gap analysis). Free sources: OpenAlex, Crossref, arXiv, Semantic Scholar and Wikipedia. Optional: SearXNG, Tavily, Brave. You can add your own PDFs, DOCX or TXT files and DOIs.
-- Evidence ledger: sources are numbered `[S#]` and deduplicated, passages are ranked with BM25, and evidence notes are kept only if the quote is found verbatim in the source.
-- Pipeline: brief → research → outline → streamed drafting → **verify** → **targeted repair** → critique → polish. If polishing would lower verified accuracy, the polish is reverted.
-- Seven verification layers:
-  1. Ledger check (a citation that isn't in the ledger is flagged as fabricated), plus a quotation check (quoted words must appear in the cited source)
-  2. Numbers check
-  3. Polarity and negation check
-  4. Lexical support
-  5. LLM judge
-  6. Uncited-fact detector
-  7. Retraction and year checks
-- Output: a trust score (0–100, grade A–F; **N/A** when the text makes no verifiable claims, so opinion-only text never earns a free A), colour-coded sentences with hover evidence, a version history with diffs, human edits that are re-verified, an authorship meter, and APA, MLA, Chicago, Harvard, IEEE or inline-link citations.
-- Export to Markdown, DOCX, PDF and HTML (with trust badge), plus a trust report and a full evidence bundle (zip).
-
-**🎓 Coach** (writing tutor)
-- Deterministic stylometry: readability, grade level, MTLD lexical diversity, passive voice, hedges, fillers, clichés, nominalisations and more.
-- A linter with exact text spans, plus LLM feedback that must quote your text. Feedback whose quote isn't found in the text is dropped.
-- Style-fingerprint radar against targets for your writing mode, or against a sample of the writing you want to sound like.
-- Practice drills, a chat coach, progress tracking per writer profile, and reusable **voice profiles** that the Write tab can use.
-
-**🔎 Check citations**: paste any bibliography (yours, a classmate's, or one an AI produced) and each reference is checked against the registries:
-- verified
-- DOI points to a different paper
-- details mismatch
-- not found
-- retracted
-
-**📚 Library**, **⚙️ Models** (per-role model routing: writer, verifier, research and coach can be different models), **🧪 Why Verity** (live benchmarks and evidence).
-
-| | |
-|---|---|
-| ![Home](docs/screenshots/home.jpg) | ![Live run](docs/screenshots/write_running.jpg) |
-| ![Trust report](docs/screenshots/trust_report.jpg) | ![Versions and repairs](docs/screenshots/versions.jpg) |
-| ![Coach](docs/screenshots/coach.jpg) | ![Why Verity](docs/screenshots/proof.jpg) |
-| ![Model leaderboard](docs/screenshots/leaderboard.jpg) | ![Essay result](docs/screenshots/write_result.jpg) |
-
-## Quick start
+## 🚀 Run it
 
 ```bash
 git clone https://github.com/brej-29/essay-writer-streamlit.git
-```
-
-```bash
 cd essay-writer-streamlit
-```
-
-```bash
 pip install -r requirements.txt
-```
-
-```bash
 streamlit run app.py
 ```
 
-It opens in **demo mode**, a deterministic offline stand-in model, so you can try every screen without a key. Demo mode is not a real LLM: its prose is extractive and deliberately plants two errors so you can watch the verifier catch and repair them.
+It opens in **demo mode**, so every screen works without a key. Demo mode is not a real AI: its text is stitched from sources.
 
-### Connect a real model
+<details>
+<summary>🔌 <b>Connect a real model</b></summary>
 
 Open **⚙️ Models**, pick a preset, choose a model, press **Test connection**, then **Save**. Or use environment variables or `.streamlit/secrets.toml`:
 
@@ -114,7 +133,9 @@ Keys are kept in memory by default. "Remember keys" stores them in `~/.verity/ke
 
 The LLM layer handles common provider quirks itself. For example, it retries without `temperature`, `max_tokens` or `response_format` when a model rejects them. It also extracts JSON from fenced blocks and `<think>` blocks, coerces odd-shaped JSON to what each step expects, and retries an empty reply once with more room before reporting it (reasoning models can spend their whole output limit thinking). A smaller, cheaper model can serve as verifier while a stronger one writes.
 
-## Evidence: benchmarks you can re-run
+</details>
+
+## 🧪 Does it work?
 
 All three benchmarks are in `bench/`. The results JSON files are committed, and the **Why Verity** page can re-run the first two live.
 
@@ -165,7 +186,7 @@ How to read it:
 
 There are 41 tests. They include the full pipeline against a fake **OpenAI-compatible server** (streaming, JSON mode, parameter fallbacks, empty replies), the same protocol that Ollama, LM Studio and vLLM use, and runs where each step in turn gets malformed JSON from the model.
 
-### What we don't claim (limitations)
+## ⚠️ What we don't claim
 
 - **Verification is not truth.** Verity checks that a claim matches the cited source, not that the source is right.
 - Evidence is mostly **abstract-level** for scholarly APIs unless you upload full texts or fetch pages.
@@ -173,12 +194,15 @@ There are 41 tests. They include the full pipeline against a fake **OpenAI-compa
 - Lexical checks can miss paraphrased contradictions. The LLM judge covers more, but it is only as good as the model you plug in.
 - End-to-end results are one run of 8 topics per model, with each model judging its own writing. A trust score from a weak judge is a weak signal: pair a small writer with a stronger verifier.
 - Free routers may silently answer with a different model than you asked for. Check **Run details** (`served_model`) if results look odd.
-- Wikipedia's API often rate-limits (HTTP 429); the other free sources are used instead.
+- Free sources rate-limit (HTTP 429). Wikipedia often does, and the others are used instead. When OpenAlex does, the citation checker can mark a real paper as *details differ*, so check the lookup note before you trust a flag.
 - Source relevance is lexical (stemmed BM25 + topic-term coverage). It removes clearly off-topic papers but can still admit a borderline one; a real LLM research planner writes better queries than the demo planner.
 - Verity is built for **local, single-user** use. "Remember keys on this machine" and the SearXNG URL are stored per machine, not per user, and a user-typed SearXNG URL is fetched by the server. Do not expose it to untrusted users without adding authentication and an allowlist for those two settings. Environment keys are never sent to a base URL that differs from the provider's own.
 - Research keys typed into the app stay in that browser session (they are passed to the run, not written to the process environment). Keys in environment variables or `.streamlit/secrets.toml` are operator defaults shared by every session.
 
-## Architecture
+## 🗂️ Project layout
+
+<details>
+<summary>Show the files</summary>
 
 ```
 app.py                     Streamlit shell (top navigation, theme)
@@ -198,14 +222,8 @@ bench/                     reference + claim benchmarks and committed results
 tests/                     unit + end-to-end + OpenAI-protocol tests
 ```
 
-```mermaid
-flowchart LR
-  T[Topic + mode] --> B[Brief] --> R[Research: free APIs, web, your files] --> L[(Evidence ledger)]
-  L --> O[Outline] --> D[Draft, streamed] --> V{Verify every sentence}
-  V -- flagged --> F[Repair only flagged sentences] --> V
-  V -- clean --> C[Critique + polish] --> V2{Re-verify; revert if worse} --> E[Essay + trust report + provenance]
-```
+</details>
 
-## License
+## 📄 Licence
 
 See [LICENSE](LICENSE).
