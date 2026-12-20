@@ -3,13 +3,16 @@ import os
 
 import streamlit as st
 
-from verity.llm import LLM, PRESETS, ROLES
+from verity.llm import LLM, ROLES
 from verity.research.backends import BACKENDS
+from verity.store import hosted
 from verity.ui import components as C
-from verity.ui.state import PLAIN_ENV, SECRET_ENV, _load_keys_file, get_store, model_chip_html, provider_config, save_keys_file
+from verity.ui.state import SECRET_ENV, get_store, keys_file, model_chip_html, provider_config, providers, save_keys_file
 
 store = get_store()
 ss = st.session_state
+online = hosted()
+PRESETS = providers()
 E = html.escape
 
 st.html(C.page_header("Models", "Bring any model",
@@ -53,7 +56,7 @@ for i, role in enumerate(ROLES):
         c3, c4, c5 = st.columns([1.4, 0.8, 0.8])
         with c3:
             base = st.text_input("Base URL", value=(cur.get("base_url") if cur.get("provider") == prov else None) or p["base_url"] or "",
-                                 key=f"base_{role}_{prov}", disabled=p["kind"] in ("mock", "anthropic"))
+                                 key=f"base_{role}_{prov}", disabled=online or p["kind"] in ("mock", "anthropic"))
         with c4:
             temp = st.slider("Temperature", 0.0, 1.5, float(cur.get("temperature", 0.4 if role != "verifier" else 0.0)), 0.05, key=f"temp_{role}")
         with c5:
@@ -61,7 +64,7 @@ for i, role in enumerate(ROLES):
         if p["needs_key"] or prov == "custom":
             env = p.get("key_env")
             own_url = not base or base.rstrip("/") == (p["base_url"] or "").rstrip("/")
-            has_env = bool(env and os.environ.get(env) and own_url)  # env keys only ever go to the provider's own URL
+            has_env = bool(env and not online and os.environ.get(env) and own_url)  # env keys only ever go to the provider's own URL
             # never echo a stored key back to the browser: show that one exists, accept a replacement
             hint = "•••• key set for this session" if ss.api_keys.get(prov) else "•••• found in environment" if has_env else ""
             key = st.text_input(f"API key{' (or set ' + env + ')' if env else ''}", type="password",
@@ -93,10 +96,11 @@ with tabs[len(ROLES)]:
     c1, c2 = st.columns(2)
     with c1:
         email = st.text_input("Contact email for OpenAlex polite pool (optional)", value=env.get("VERITY_CONTACT_EMAIL", ""))
-        searx = st.text_input("SearXNG URL (self-hosted web search)", value=env.get("SEARXNG_URL", "http://localhost:8888"))
+        searx = "" if online else st.text_input("SearXNG URL (self-hosted web search)",
+                                                value=env.get("SEARXNG_URL", "http://localhost:8888"))
     with c2:
         for k in SECRET_ENV:
-            have = (ss.get("research_keys") or {}).get(k) or os.environ.get(k)
+            have = (ss.get("research_keys") or {}).get(k) or (not online and os.environ.get(k))
             v = st.text_input(k, type="password", key=f"env_{k}", placeholder="•••• set" if have else "not set")
             if v:
                 ss.setdefault("research_keys", {})[k] = v  # this session only
@@ -109,8 +113,12 @@ with tabs[len(ROLES)]:
         f'<p style="font-size:.82rem;margin-top:6px">{E(b["desc"])}</p></div>' for b in BACKENDS.values()) + "</div>")
 
 with tabs[len(ROLES) + 1]:
+    if online:
+        st.markdown("This is the online demo. Keys you type last only for this visit, are never saved, and go only to the "
+                    "provider you chose. Run Verity on your own computer to have keys remembered.")
+        st.stop()
     st.markdown("API keys live in this browser session by default. You can store them on this machine in "
-                f"`{E(str(_load_keys_file.__globals__['KEYS_FILE']))}` (file mode 600). They are never sent anywhere except the provider you chose.")
+                f"`{E(str(keys_file()))}` (file mode 600). They are never sent anywhere except the provider you chose.")
     if st.button("Remember keys on this machine"):
         data = {f"provider:{k}": v for k, v in ss.api_keys.items() if v}
         data.update({k: v for k, v in (ss.get("research_keys") or {}).items() if k in SECRET_ENV and v})

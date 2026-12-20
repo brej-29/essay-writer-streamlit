@@ -1,9 +1,12 @@
-"""Local SQLite persistence. Everything stays on this machine (default: ~/.verity/verity.db)."""
+"""Local SQLite persistence. Everything stays on this machine (default: ~/.verity/verity.db).
+
+Online, one process serves every visitor, so each browser session gets its own throwaway folder instead."""
 from __future__ import annotations
 
 import json
 import os
 import sqlite3
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -26,8 +29,19 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 """
 
 
+def hosted() -> bool:
+    """True on Streamlit Community Cloud (which runs apps from /mount/src), or when VERITY_HOSTED is set."""
+    return bool(os.environ.get("VERITY_HOSTED")) or Path(__file__).resolve().as_posix().startswith("/mount/src")
+
+
 def home() -> Path:
-    p = Path(os.environ.get("VERITY_HOME", Path.home() / ".verity"))
+    if hosted():
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        ctx = get_script_run_ctx()
+        p = Path(tempfile.gettempdir()) / "verity-hosted" / (ctx.session_id if ctx else "none")
+    else:
+        p = Path(os.environ.get("VERITY_HOME", Path.home() / ".verity"))
     p.mkdir(parents=True, exist_ok=True)
     return p
 

@@ -4,6 +4,7 @@ Run:  streamlit run app.py
 """
 import streamlit as st
 
+from verity.store import hosted
 from verity.ui.state import init_state
 from verity.ui.theme import inject_css
 
@@ -22,4 +23,6 @@ pages = [
 ]
 nav = st.navigation(pages, position="top")
 nav.run()
-st.html('<div class="v-foot">Verity Studio · runs on your machine · your drafts never leave it unless you choose a cloud model</div>')
+st.html('<div class="v-foot">Verity Studio · ' + (
+    "online demo · your work is private to this visit and is not kept, so download what you want to save" if hosted() else
+    "runs on your machine · your drafts never leave it unless you choose a cloud model") + "</div>")

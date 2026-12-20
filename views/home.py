@@ -1,6 +1,7 @@
 import streamlit as st
 
 from verity.ui import components as C
+from verity.store import hosted
 from verity.ui.state import get_store, model_chip_html, provider_config
 
 store = get_store()
@@ -30,7 +31,7 @@ with c4:
 
 st.space("small")
 st.html(C.kpis([
-    ("Pieces written", f"{t['runs']}", "stored locally"),
+    ("Pieces written", f"{t['runs']}", "this visit only" if hosted() else "stored locally"),
     ("Avg trust score", f"{t['avg_trust']:.0f}" if t["avg_trust"] is not None else "—", "verified accuracy /100"),
     ("Claims checked", f"{t['claims_checked']:,}", "sentence-level"),
     ("Problems caught", f"{t['issues_caught']:,}", "in first drafts (demo runs plant 2 each)"),

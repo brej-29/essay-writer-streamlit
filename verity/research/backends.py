@@ -13,6 +13,7 @@ from typing import Callable, Dict, List, Optional
 import httpx
 
 from verity.research.sources import Source
+from verity.store import hosted
 
 UA = "VerityStudio/1.0 (local research assistant; +https://github.com/brej-29/essay-writer-streamlit)"
 TIMEOUT = httpx.Timeout(20.0, connect=10.0)
@@ -42,7 +43,7 @@ _ENV: contextvars.ContextVar = contextvars.ContextVar("verity_research_env", def
 
 def env(name: str, default: Optional[str] = None) -> Optional[str]:
     d = _ENV.get() or {}
-    return d.get(name) or os.environ.get(name) or default
+    return d.get(name) or (None if hosted() else os.environ.get(name)) or default
 
 
 @contextmanager
